@@ -12,15 +12,15 @@ try {
         if (!$process.MainWindowHandle) { continue }
         $window = [Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
         $button = $window.FindFirst([Windows.Automation.TreeScope]::Descendants,
-            [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::AutomationIdProperty,'Greet'))
+            [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::AutomationIdProperty,'OpenSettings'))
     } until ($button)
     $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
     do {
         Start-Sleep -Milliseconds 100
-        $hello = $window.FindFirst([Windows.Automation.TreeScope]::Descendants,
-            [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,'Hello!'))
-        if ($timer.Elapsed.TotalSeconds -gt 25) { throw 'Greeting missing' }
-    } until ($hello)
+        $heading = $window.FindFirst([Windows.Automation.TreeScope]::Descendants,
+            [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::AutomationIdProperty,'SettingsHeading'))
+        if ($timer.Elapsed.TotalSeconds -gt 25) { throw 'Settings pane missing' }
+    } until ($heading)
 } finally {
     if (!$process.HasExited) {
         $null = $process.CloseMainWindow()

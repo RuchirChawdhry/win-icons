@@ -1,12 +1,256 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using WinIcons.Catalog;
 using WinIcons.Core;
+using Windows.Graphics;
 
 namespace WinIcons;
 
 public sealed partial class MainWindow : Window
 {
-    public MainWindow() => InitializeComponent();
+    private const int PageSize = 240;
+    private static readonly string[] Titles = ["All icons", "Windows symbols", "Installed fonts",
+        "System modules", "Language files", "Legacy icons", "Favorites"];
+    private static readonly int[] Sizes = [32, 64, 128, 256, 512, 1024];
+    private readonly Preferences preferences = LocalData.Load<Preferences>("settings.json");
+    private readonly HashSet<string> favorites;
+    private readonly CancellationTokenSource lifetime = new();
+    private CancellationTokenSource? scan, search;
+    private Group[] catalog = [];
+    private Results results = new([]);
+    private int page;
+    private string? sourceId;
+    private bool changingSources, scanning, exporting;
+    private string indexStatus = "Reading installed fonts…";
+    private Scope CurrentScope => (Scope)Math.Max(0, Scopes.SelectedIndex);
+    private Hit? Selected => Tiles.SelectedItem as Hit;
 
-    private void Greet(object sender, RoutedEventArgs args) =>
-        Message.Text = Greeting.For(NameInput.Text);
+    public MainWindow()
+    {
+        InitializeComponent();
+        favorites = new(preferences.Favorites ?? [], StringComparer.Ordinal);
+        preferences.Folders ??= [];
+        Bar.Attach(this);
+        Bar.LogoInvoked += (_, _) => ResetFilters();
+        Bar.Search.PlaceholderText = "Search icons, fonts, U+ codes  ·  Ctrl+K";
+        Bar.Search.TextChanged += (_, _) => Search(delay: true);
+        Bar.Search.QuerySubmitted += (_, _) => Search();
+        Bar.QuickAction.Click += QuickActions;
+        ToolTipService.SetToolTip(Bar.QuickAction, "Quick Actions   Ctrl+P");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Bar.QuickAction, "Quick Actions");
+        Scopes.SelectedIndex = 0;
+        Scopes.SelectionChanged += (_, _) =>
+        {
+            sourceId = null;
+            UpdateSources();
+            Search();
+        };
+        SourceFilter.TextChanged += (_, _) => UpdateSources();
+        Sources.SelectionChanged += (_, _) =>
+        {
+            if (changingSources) return;
+            sourceId = (Sources.SelectedItem as Source)?.Id;
+            Search();
+        };
+        Tiles.SelectionChanged += (_, _) => UpdateSelection();
+        ThemeSwitch.IsOn = preferences.Light;
+        ThemeSwitch.Toggled += (_, _) => { preferences.Light = ThemeSwitch.IsOn; ApplyTheme(); Persist(); };
+        Ink.IsOn = preferences.WhiteInk;
+        Ink.Toggled += (_, _) => { preferences.WhiteInk = Ink.IsOn; Persist(); };
+        PixelSize.ItemsSource = Sizes.Select(s => $"{s} × {s} px").ToArray();
+        if (!Sizes.Contains(preferences.Size)) preferences.Size = 256;
+        PixelSize.SelectedIndex = Array.IndexOf(Sizes, preferences.Size);
+        PixelSize.SelectionChanged += (_, _) =>
+        {
+            if (PixelSize.SelectedIndex < 0) return;
+            preferences.Size = Sizes[PixelSize.SelectedIndex];
+            Persist();
+        };
+        Folders.ItemsSource = preferences.Folders;
+        ApplyTheme();
+        Sidebar.IsPaneOpen = preferences.Wide;
+        RegisterKeys();
+        Root.SizeChanged += (_, args) => Layout(args.NewSize.Width);
+        Root.Loaded += Start;
+        Closed += (_, _) =>
+        {
+            lifetime.Cancel();
+            search?.Cancel();
+            scan?.Cancel();
+        };
+    }
+
+    private void Start(object sender, RoutedEventArgs args)
+    {
+        Root.Loaded -= Start;
+        var area = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(AppWindow.Id,
+            Microsoft.UI.Windowing.DisplayAreaFallback.Primary).WorkArea;
+        double scale = Root.XamlRoot.RasterizationScale;
+        int w = Math.Min((int)(1360 * scale), (int)(area.Width * .94));
+        int h = Math.Min((int)(880 * scale), (int)(area.Height * .93));
+        AppWindow.MoveAndResize(new RectInt32(area.X + (area.Width - w) / 2, area.Y + (area.Height - h) / 2, w, h));
+        Layout(w / scale);
+        UpdateSelection();
+        StartIndex(false);
+    }
+
+    private void ApplyTheme()
+    {
+        Root.RequestedTheme = preferences.Light ? ElementTheme.Light : ElementTheme.Dark;
+        Bar.Background = new SolidColorBrush(preferences.Light
+            ? Windows.UI.Color.FromArgb(255, 193, 221, 255) : Windows.UI.Color.FromArgb(255, 16, 69, 132));
+    }
+
+    private void Layout(double width)
+    {
+        bool narrow = width < 1020;
+        if (narrow != (Sidebar.DisplayMode == SplitViewDisplayMode.Overlay))
+        {
+            Sidebar.DisplayMode = narrow ? SplitViewDisplayMode.Overlay : SplitViewDisplayMode.Inline;
+            Sidebar.IsPaneOpen = !narrow && preferences.Wide;
+        }
+        bool compact = width < 760;
+        if (compact != (Details.DisplayMode == SplitViewDisplayMode.Overlay))
+        {
+            Details.DisplayMode = compact ? SplitViewDisplayMode.Overlay : SplitViewDisplayMode.Inline;
+            Details.IsPaneOpen = !compact;
+        }
+        Hint.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        SettingsView.OpenPaneLength = Math.Clamp(width, 1, 344);
+    }
+
+    private void Persist()
+    {
+        preferences.Favorites = favorites.ToArray();
+        try { LocalData.Save("settings.json", preferences); }
+        catch (Exception e) { Warn("Could not save preferences", e); }
+    }
+
+    private async void StartIndex(bool refresh)
+    {
+        scan?.Cancel();
+        var current = scan = new CancellationTokenSource();
+        var token = current.Token;
+        var folders = preferences.Folders;
+        scanning = true;
+        indexStatus = "Indexing fonts and system resources…";
+        Notice.IsOpen = false;
+        StatusLine();
+        try
+        {
+            var progress = new Progress<Snapshot>(s =>
+            {
+                if (scan == current && !token.IsCancellationRequested) Accept(s, false);
+            });
+            var final = await Task.Run(() => Indexer.Scan(folders, refresh, progress, token), token);
+            if (!token.IsCancellationRequested) Accept(final, true);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception e) { if (scan == current) { indexStatus = "Index interrupted"; Warn("Indexing failed", e); } }
+        finally
+        {
+            if (scan == current)
+            {
+                scan = null;
+                scanning = false;
+                if (!lifetime.IsCancellationRequested) StatusLine();
+            }
+            current.Dispose();
+        }
+    }
+
+    private void Accept(Snapshot snapshot, bool done)
+    {
+        catalog = snapshot.Groups;
+        if (done && sourceId != null && !catalog.Any(g => g.Source.Id == sourceId)) sourceId = null;
+        indexStatus = $"{(done ? "Ready" : "Indexing…")}   ·   {catalog.Length:N0} sources   ·   {snapshot.Checked:N0} files";
+        if (snapshot.Skipped > 0) indexStatus += $"   ·   {snapshot.Skipped:N0} skipped";
+        Diagnostics.Text = $"{indexStatus}\n{snapshot.Reused:N0} cache hits\n{snapshot.LastError}";
+        StatusLine();
+        UpdateSources();
+        Search(preserve: true);
+    }
+
+    private void UpdateSources()
+    {
+        changingSources = true;
+        try
+        {
+            var scope = CurrentScope;
+            var filter = SourceFilter.Text.Trim();
+            var options = catalog.Select(g => g.Source)
+                .Where(s => s.Includes(scope) && s.Display.Contains(filter, StringComparison.OrdinalIgnoreCase)
+                    && (scope != Scope.Favorites || favorites.Any(f => f.StartsWith(s.Id + "|", StringComparison.Ordinal))))
+                .OrderBy(s => s.Display, StringComparer.CurrentCultureIgnoreCase).ToArray();
+            Sources.ItemsSource = options;
+            Sources.SelectedItem = options.FirstOrDefault(s => s.Id == sourceId);
+        }
+        finally { changingSources = false; }
+    }
+
+    private async void Search(bool delay = false, bool preserve = false)
+    {
+        search?.Cancel();
+        var current = search = new CancellationTokenSource();
+        var token = current.Token;
+        var query = Bar.Search.Text.Trim();
+        var scope = CurrentScope;
+        var id = sourceId;
+        var snapshot = catalog;
+        var saved = new HashSet<string>(favorites);
+        if (!preserve) page = 0;
+        try
+        {
+            if (delay) await Task.Delay(130, token);
+            var found = await Task.Run(() => Results.Find(snapshot, scope, id, query, saved, token), token);
+            if (token.IsCancellationRequested) return;
+            results = found;
+            Heading.Text = snapshot.FirstOrDefault(g => g.Source.Id == id)?.Source.Display ?? Titles[(int)scope];
+            Subtitle.Text = $"{found.Count:N0} items   ·   {found.Groups.Length:N0} sources";
+            ResetButton.Visibility = id != null || query.Length > 0 || scope != Scope.All
+                ? Visibility.Visible : Visibility.Collapsed;
+            ShowPage(preserve ? Selected?.Key : null);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception e) { Warn("Search failed", e); }
+        finally
+        {
+            if (search == current) search = null;
+            current.Dispose();
+        }
+    }
+
+    private void ShowPage(string? keep = null)
+    {
+        int pages = Math.Max(1, (results.Count + PageSize - 1) / PageSize);
+        page = Math.Clamp(page, 0, pages - 1);
+        Previous.IsEnabled = page > 0;
+        Next.IsEnabled = page + 1 < pages;
+        PageLabel.Text = $"Page {page + 1:N0} of {pages:N0}";
+        var items = results.Read(page * PageSize).Take(PageSize).ToArray();
+        Empty.Visibility = items.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        EmptyText.Text = scanning ? "Looking for matching icons…" : CurrentScope == Scope.Favorites && favorites.Count == 0
+            ? "Select an icon and press Ctrl+D to save it here." : "No matches. Try another source or clear filters.";
+        if (keep != null && Tiles.ItemsSource is Hit[] old && old.SequenceEqual(items)) return;
+        Tiles.ItemsSource = items;
+        Tiles.SelectedItem = items.FirstOrDefault(h => h.Key == keep) ?? items.FirstOrDefault();
+        if (Selected != null) Tiles.ScrollIntoView(Selected);
+        UpdateSelection();
+    }
+
+    private void StatusLine()
+    {
+        Working.IsActive = scanning || exporting;
+        Working.Visibility = Working.IsActive ? Visibility.Visible : Visibility.Collapsed;
+        Status.Text = exporting ? "Exporting…" : indexStatus;
+    }
+
+    private void Warn(string title, Exception error)
+    {
+        Notice.Severity = InfoBarSeverity.Warning;
+        Notice.Title = title;
+        Notice.Message = error.Message;
+        Notice.IsOpen = true;
+    }
 }

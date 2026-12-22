@@ -5,6 +5,7 @@ namespace WinIcons.Catalog;
 internal sealed class Preferences
 {
     public bool Light { get; set; }
+    public bool WhiteInk { get; set; }
     public bool Wide { get; set; } = true;
     public int Size { get; set; } = 256;
     public string[] Favorites { get; set; } = [];
