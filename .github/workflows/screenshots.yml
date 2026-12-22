@@ -45,7 +45,9 @@ jobs:
       - name: Restore and build
         run: |
           task restore
-          dotnet build Desktop.slnx -c Debug --no-restore '-p:DesktopRunner=true' '-p:TargetPlatformIdentifier=Windows' '-p:TargetPlatformVersion=10.0.26100.0'
+          dotnet build src/Core/Core.csproj -c Debug --no-restore '-p:DesktopRunner=true'
+          dotnet build tests/Core.Tests/Core.Tests.csproj -c Debug --no-restore '-p:DesktopRunner=true'
+          dotnet build src/Desktop/Desktop.csproj -c Debug --no-restore --no-dependencies '-p:DesktopRunner=true' '-p:TargetPlatformVersion=10.0.26100.0'
 
       - name: Launch Win Icons
         id: app
