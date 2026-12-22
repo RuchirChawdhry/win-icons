@@ -45,7 +45,7 @@ jobs:
       - name: Restore and build
         run: |
           task restore
-          dotnet build Desktop.slnx -c Debug --no-restore '-p:DesktopRunner=true'
+          dotnet build Desktop.slnx -c Debug --no-restore '-p:DesktopRunner=true' '-p:TargetPlatformVersion=10.0.26100.1'
 
       - name: Launch Win Icons
         id: app
