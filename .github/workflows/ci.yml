@@ -36,7 +36,7 @@ jobs:
         run: task restore
 
       - name: Build
-        run: dotnet build Desktop.slnx -c Debug --no-restore '-p:DesktopRunner=true' '-p:TargetPlatformVersion=10.0.26100.1'
+        run: dotnet build Desktop.slnx -c Debug --no-restore '-p:DesktopRunner=true' '-p:TargetPlatformIdentifier=Windows' '-p:TargetPlatformVersion=10.0.26100.0'
 
       - name: Test
         run: task test
