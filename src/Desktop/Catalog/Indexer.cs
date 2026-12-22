@@ -81,16 +81,21 @@ internal static class Indexer
         string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         yield return (Path.Combine(windows, "SystemResources"), true);
         yield return (windows, false);
-        foreach (string root in new[] { Environment.SystemDirectory, Path.Combine(windows, "SysWOW64") })
+        var languages = CultureInfo.GetCultures(CultureTypes.AllCultures)
+            .Select(c => c.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (string root in new[] { windows, Environment.SystemDirectory, Path.Combine(windows, "SysWOW64") })
         {
             if (!Directory.Exists(root)) continue;
-            yield return (root, false);
-            // Include every installed language directory, even when the UI language differs.
-            foreach (var language in CultureInfo.GetCultures(CultureTypes.SpecificCultures))
-            {
-                var path = Path.Combine(root, language.Name);
-                if (Directory.Exists(path)) yield return (path, false);
-            }
+            if (root != windows) yield return (root, false);
+            // Enumerate actual folders instead of probing a path per possible culture.
+            var options = new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint };
+            foreach (var dir in new DirectoryInfo(root).EnumerateDirectories("*", options))
+                if (languages.Contains(dir.Name)) yield return (dir.FullName, false);
+        }
+        foreach (var name in new[] { "Resources", "SystemApps" })
+        {
+            var folder = Path.Combine(windows, name);
+            if (Directory.Exists(folder)) yield return (folder, true);
         }
         foreach (var path in extras) yield return (path, true);
     }

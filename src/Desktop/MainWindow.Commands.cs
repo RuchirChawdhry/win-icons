@@ -182,6 +182,11 @@ public sealed partial class MainWindow
     private async void Export(string extension)
     {
         if (exporting) return;
+        if (search != null)
+        {
+            Status.Text = "Updating results. Export when the selection is ready.";
+            return;
+        }
         var item = Selected;
         var snapshot = results;
         bool json = extension == "json";
@@ -281,6 +286,7 @@ public sealed partial class MainWindow
     {
         thumbnails.Clear();
         insertionOrder.Clear();
+        displayed = [];
         Tiles.ItemsSource = null;
         StartIndex(true);
     }

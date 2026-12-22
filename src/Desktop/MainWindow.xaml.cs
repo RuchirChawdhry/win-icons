@@ -19,6 +19,7 @@ public sealed partial class MainWindow : Window
     private CancellationTokenSource? scan, search;
     private Group[] catalog = [];
     private Results results = new([]);
+    private Hit[] displayed = [];
     private int page;
     private string? sourceId;
     private string libraryQuery = "";
@@ -233,10 +234,12 @@ public sealed partial class MainWindow : Window
         Empty.Visibility = items.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Text = scanning ? "Looking for matching icons…" : CurrentScope == Scope.Favorites && favorites.Count == 0
             ? "Select an icon and press Ctrl+D to save it here." : "No matches. Try another source or clear filters.";
-        if (keep != null && Tiles.ItemsSource is Hit[] old && old.SequenceEqual(items)) return;
+        if (keep != null && displayed.SequenceEqual(items)) return;
+        displayed = items;
         Tiles.ItemsSource = items;
         Tiles.SelectedItem = items.FirstOrDefault(h => h.Key == keep) ?? items.FirstOrDefault();
         if (Selected != null) Tiles.ScrollIntoView(Selected);
+        else UpdateSelection();
     }
 
     private void StatusLine()
