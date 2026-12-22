@@ -1,0 +1,66 @@
+<UserControl x:Name="Root" x:Class="FluentX.TitleBar.WinUI.CommandBar"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:local="using:FluentX.TitleBar.WinUI"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Background="{Binding Background, ElementName=Root}">
+        <Grid.Resources>
+            <ResourceDictionary>
+                <ResourceDictionary.ThemeDictionaries>
+                    <ResourceDictionary x:Key="Default">
+                        <SolidColorBrush x:Key="ChromeOverlay" Color="Transparent"/>
+                    </ResourceDictionary>
+                    <ResourceDictionary x:Key="HighContrast">
+                        <SolidColorBrush x:Key="ChromeOverlay" Color="{ThemeResource SystemColorWindowColor}"/>
+                    </ResourceDictionary>
+                </ResourceDictionary.ThemeDictionaries>
+            </ResourceDictionary>
+        </Grid.Resources>
+        <Grid x:Name="Glass" Visibility="Collapsed" IsHitTestVisible="False">
+            <Border x:Name="Reflections" BorderThickness="1,1,1,0" BorderBrush="#AEFFFFFF"/>
+            <Border BorderThickness="0,0,0,1" BorderBrush="#6532526B"/>
+            <Border x:Name="CaptionGlass" HorizontalAlignment="Right" VerticalAlignment="Top"
+                BorderThickness="1,0,1,1" BorderBrush="#A5132A40" CornerRadius="0,0,5,5">
+                <Grid>
+                    <Border x:Name="CloseGlass" HorizontalAlignment="Right" CornerRadius="0,0,4,0"
+                        BorderThickness="1,0,0,0" BorderBrush="#80341414"/>
+                    <Border x:Name="CaptionDivider" HorizontalAlignment="Left" Width="1" Background="#73405970"/>
+                    <Border BorderThickness="1" BorderBrush="#79FFFFFF" CornerRadius="0,0,4,4"/>
+                </Grid>
+            </Border>
+        </Grid>
+        <TitleBar x:Name="Chrome" Background="{ThemeResource ChromeOverlay}">
+            <TitleBar.Resources>
+                <VerticalAlignment x:Key="TitleBarLeftHeaderVerticalAlignment">Bottom</VerticalAlignment>
+            </TitleBar.Resources>
+            <TitleBar.LeftHeader>
+                <StackPanel x:Name="LeadingGroup" Orientation="Horizontal">
+                    <Grid x:Name="LogoArea" Visibility="Collapsed" VerticalAlignment="Center">
+                        <Button x:Name="LogoButton" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                            Background="Transparent" BorderThickness="0" Padding="0" MinWidth="0"
+                            Click="OnLogoClick" AutomationProperties.Name="Application menu"/>
+                        <StackPanel Orientation="Horizontal" IsHitTestVisible="False" VerticalAlignment="Center"
+                            HorizontalAlignment="Center" x:Name="LogoContent">
+                            <ContentControl x:Name="LogoHost" VerticalAlignment="Center" IsTabStop="False"/>
+                            <TextBlock x:Name="LogoChevron" FontFamily="Segoe Fluent Icons" FontSize="10"
+                                VerticalAlignment="Center" Text="&#xE70D;"/>
+                        </StackPanel>
+                    </Grid>
+                    <ContentControl x:Name="TabHost" VerticalAlignment="Bottom"/>
+                </StackPanel>
+            </TitleBar.LeftHeader>
+            <TitleBar.Content>
+                <StackPanel x:Name="CommandGroup" Orientation="Horizontal">
+                    <Grid x:Name="BeforeSearch"/>
+                    <local:CommandSearch x:Name="CommandInput"/>
+                    <Grid x:Name="AfterSearch"/>
+                    <Grid x:Name="HiddenActionHost" Visibility="Collapsed"/>
+                </StackPanel>
+            </TitleBar.Content>
+            <TitleBar.RightHeader>
+                <Grid x:Name="TrailingHost">
+                    <local:QuickActionButton x:Name="ActionButton" Style="{StaticResource DefaultButtonStyle}"/>
+                </Grid>
+            </TitleBar.RightHeader>
+        </TitleBar>
+    </Grid>
+</UserControl>
