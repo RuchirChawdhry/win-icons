@@ -1,0 +1,5 @@
+# Changes here affect copier update.
+_commit: c99e8f10f9f0220791521200d0c121555c0f2bee
+_src_path: https://github.com/RuchirChawdhry/copier-dotnet-desktop.git
+framework: winui
+project_name: WinIcons

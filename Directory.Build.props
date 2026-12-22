@@ -1,0 +1,18 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <ArtifactsPath>$(MSBuildThisFileDirectory).artifacts</ArtifactsPath>
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
+    <ArtifactsPivots>$(Configuration.ToLowerInvariant())</ArtifactsPivots>
+    <ArtifactsPivots Condition="'$(MSBuildProjectName)' == 'Desktop'">$(ArtifactsPivots)_win-x64</ArtifactsPivots>
+    <PinnedDotNetRuntimeVersion>10.0.16</PinnedDotNetRuntimeVersion>
+    <RollForward>Disable</RollForward>
+    <SelfContained>false</SelfContained>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

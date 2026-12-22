@@ -1,0 +1,25 @@
+<Project>
+  <!-- Pin the loadable .NET frameworks without overriding the Windows SDK reference pack. -->
+  <Target Name="PinDotNetRuntimeFrameworks" BeforeTargets="ProcessFrameworkReferences">
+    <ItemGroup>
+      <FrameworkReference Update="Microsoft.NETCore.App;Microsoft.WindowsDesktop.App;Microsoft.WindowsDesktop.App.WPF;Microsoft.WindowsDesktop.App.WindowsForms"
+                          RuntimeFrameworkVersion="$(PinnedDotNetRuntimeVersion)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Keep IDE design-time evaluation available. This guard is not a sandbox. -->
+  <Target Name="CheckOutputPolicy" BeforeTargets="PrepareForBuild"
+          Condition="'$(DesignTimeBuild)' != 'true' and !$(MSBuildProjectName.EndsWith('_wpftmp'))">
+    <PropertyGroup>
+      <_ExpectedRoot>$(MSBuildThisFileDirectory).artifacts</_ExpectedRoot>
+      <_Slot>$(Configuration.ToLowerInvariant())</_Slot>
+      <_Slot Condition="'$(RuntimeIdentifier)' != ''">$(_Slot)_$(RuntimeIdentifier)</_Slot>
+    </PropertyGroup>
+    <Error Condition="'$(DesktopRunner)' != 'true'" Text="Use task build. Do not redirect output." />
+    <Error Condition="'$(Configuration)' != 'Debug' and '$(Configuration)' != 'Release'" Text="Unsupported configuration." />
+    <Error Condition="'$(RuntimeIdentifier)' != '' and '$(RuntimeIdentifier)' != 'win-x64'" Text="Only win-x64 is supported." />
+    <Error Condition="'$(SelfContained)' == 'true' or '$(WindowsAppSDKSelfContained)' == 'true'" Text="Use installed runtimes." />
+    <Error Condition="'$([MSBuild]::NormalizeDirectory($(OutDir)))' != '$([MSBuild]::NormalizeDirectory($(_ExpectedRoot),bin,$(MSBuildProjectName),$(_Slot)))'" Text="Unexpected OutDir $(OutDir). Use task build." />
+    <Error Condition="'$([MSBuild]::NormalizeDirectory($(IntermediateOutputPath)))' != '$([MSBuild]::NormalizeDirectory($(_ExpectedRoot),obj,$(MSBuildProjectName),$(_Slot)))'" Text="Unexpected intermediate output $(IntermediateOutputPath)." />
+  </Target>
+</Project>
