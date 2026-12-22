@@ -48,6 +48,7 @@ public sealed record Hit(Source Source, Mark Mark)
 {
     public string Key => KeyOf(Source, Mark);
     public static string KeyOf(Source source, Mark mark) => $"{source.Id}|{mark.Code}";
+    public string Caption => Source.IsFont ? Mark.Code : $"{Mark.Code} · {Source.Display}";
     public string Reference => Source.IsFont ? $"{Source.Display} · {Mark.Code}" : $"{Source.Location} · {Mark.Code}";
 }
 

@@ -1,6 +1,5 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.Windows.Storage.Pickers;
@@ -13,6 +12,56 @@ namespace WinIcons;
 
 public sealed partial class MainWindow
 {
+    private void ConfigureSearch()
+    {
+        Dictionary<string, Action> commands = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["> All icons"] = () => ResetFilters(),
+            ["> Windows symbols"] = () => ResetFilters(Scope.Symbols),
+            ["> Favorites"] = () => ResetFilters(Scope.Favorites),
+            ["> Add folder"] = ChooseFolder,
+            ["> Rebuild index"] = Rebuild,
+            ["> Settings"] = ChangeSettings,
+            ["> Toggle sidebar"] = ChangeSidebar,
+            ["> Toggle theme"] = () => ThemeSwitch.IsOn = !ThemeSwitch.IsOn,
+            ["> Copy reference"] = () => Copy(true),
+            ["> Export PNG"] = () => Export("png"),
+            ["> Export JPG"] = () => Export("jpg"),
+            ["> Export ICO"] = () => Export("ico"),
+            ["> Export results as JSON"] = () => Export("json")
+        };
+        Bar.Search.PlaceholderText = "Search fonts, icons or > commands   ·   Ctrl+K";
+        Bar.Search.TextChanged += (box, args) =>
+        {
+            if (args.Reason == AutoSuggestionBoxTextChangeReason.SuggestionChosen) return;
+            var text = box.Text.Trim();
+            if (text.StartsWith('>'))
+            {
+                box.ItemsSource = commands.Keys.Where(c => c.Contains(text[1..].Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
+                return;
+            }
+            box.ItemsSource = null;
+            if (libraryQuery == text) return;
+            libraryQuery = text;
+            Search(delay: true);
+        };
+        Bar.Search.QuerySubmitted += (box, args) =>
+        {
+            string text = (args.ChosenSuggestion as string ?? args.QueryText).Trim();
+            if (!text.StartsWith('>')) { libraryQuery = text; Search(); return; }
+            string command = "> " + text[1..].Trim();
+            if (!commands.TryGetValue(command, out var run))
+            {
+                var possible = commands.Where(c => c.Key.Contains(text[1..].Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
+                if (possible.Length != 1) { box.IsSuggestionListOpen = true; return; }
+                run = possible[0].Value;
+            }
+            box.ItemsSource = null;
+            box.Text = libraryQuery;
+            run();
+        };
+    }
+
     private void RegisterKeys()
     {
         const VirtualKeyModifiers ctrl = VirtualKeyModifiers.Control;
@@ -47,7 +96,7 @@ public sealed partial class MainWindow
             if (SettingsView.IsPaneOpen) SettingsView.IsPaneOpen = false;
             else if (Sidebar.IsPaneOpen && Sidebar.DisplayMode == SplitViewDisplayMode.Overlay) Sidebar.IsPaneOpen = false;
             else if (Details.IsPaneOpen && Details.DisplayMode == SplitViewDisplayMode.Overlay) Details.IsPaneOpen = false;
-            else Bar.Search.Text = "";
+            else Bar.Search.Text = Bar.Search.Text.TrimStart().StartsWith('>') ? libraryQuery : "";
         }, VirtualKeyModifiers.None);
     }
 
@@ -215,6 +264,7 @@ public sealed partial class MainWindow
     private void ResetFilters(Scope scope = Scope.All)
     {
         sourceId = null;
+        libraryQuery = "";
         Bar.Search.Text = "";
         SourceFilter.Text = "";
         Scopes.SelectedIndex = (int)scope;

@@ -57,9 +57,17 @@
                 </StackPanel>
             </TitleBar.Content>
             <TitleBar.RightHeader>
-                <Grid x:Name="TrailingHost">
-                    <local:QuickActionButton x:Name="ActionButton" Style="{StaticResource DefaultButtonStyle}"/>
-                </Grid>
+                <StackPanel Orientation="Horizontal">
+                    <Grid x:Name="TrailingHost">
+                        <local:QuickActionButton x:Name="ActionButton" Style="{StaticResource DefaultButtonStyle}"/>
+                    </Grid>
+                    <Button x:Name="PreferencesButton" Style="{StaticResource SubtleButtonStyle}"
+                            Width="36" Height="36" Padding="0" Margin="0,0,8,0" VerticalAlignment="Center"
+                            AutomationProperties.Name="Settings" AutomationProperties.AutomationId="OpenSettings"
+                            ToolTipService.ToolTip="Settings   Ctrl+,">
+                        <FontIcon Glyph="&#xE713;" FontSize="17"/>
+                    </Button>
+                </StackPanel>
             </TitleBar.RightHeader>
         </TitleBar>
     </Grid>

@@ -90,7 +90,6 @@
                 <AppBarButton Icon="Save" Label="Export" Flyout="{StaticResource ExportMenu}"/>
                 <AppBarSeparator/>
                 <AppBarButton Icon="View" Label="Inspector" Click="ToggleDetails" ToolTipService.ToolTip="Toggle inspector   Ctrl+I"/>
-                <AppBarButton Icon="Setting" Label="Settings" Click="Settings" AutomationProperties.AutomationId="OpenSettings"/>
             </CommandBar>
         </Grid>
         <InfoBar Grid.Row="2" x:Name="Notice" IsOpen="False"/>
@@ -131,7 +130,7 @@
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
                         <TextBlock Text="LIBRARY" Margin="12,0" Style="{StaticResource Section}"/>
-                        <ListView x:Name="Scopes" Grid.Row="1" SelectionMode="Single" AutomationProperties.Name="Library">
+                        <ListView x:Name="Scopes" Grid.Row="1" MaxHeight="306" SelectionMode="Single" AutomationProperties.Name="Library">
                             <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xECA5;" FontSize="16"/><TextBlock Text="All icons"/></StackPanel></ListViewItem>
                             <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE790;" FontSize="16"/><TextBlock Text="Windows symbols"/></StackPanel></ListViewItem>
                             <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE8D2;" FontSize="16"/><TextBlock Text="Installed fonts"/></StackPanel></ListViewItem>
@@ -215,7 +214,7 @@
                                         <ContentControl HorizontalAlignment="Center" VerticalAlignment="Center" IsTabStop="False"
                                                         Loaded="TileLoaded" DataContextChanged="TileChanged" Unloaded="TileUnloaded"/>
                                         <TextBlock Grid.Row="1" Text="{x:Bind Mark.Name}" FontSize="13" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Grid.Row="2" Text="{x:Bind Mark.Code}" Style="{StaticResource Caption}" HorizontalAlignment="Center" FontFamily="Consolas" Margin="0,4,0,2"/>
+                                        <TextBlock Grid.Row="2" Text="{x:Bind Caption}" Style="{StaticResource Caption}" HorizontalAlignment="Center" FontFamily="Consolas" Margin="0,4,0,2"/>
                                     </Grid>
                                 </DataTemplate>
                             </GridView.ItemTemplate>
@@ -237,7 +236,7 @@
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <ProgressRing x:Name="Working" Width="16" Height="16" IsActive="True"/>
             <TextBlock x:Name="Status" Grid.Column="1" Style="{StaticResource Caption}" AutomationProperties.LiveSetting="Polite"/>
-            <TextBlock x:Name="Hint" Grid.Column="2" Text="Ctrl+K   Search      ·      Ctrl+P   Quick Actions" Style="{StaticResource Caption}"/>
+            <TextBlock x:Name="Hint" Grid.Column="2" Text="Ctrl+K   Search      ·      &gt;   Commands      ·      Ctrl+P   Quick Actions" Style="{StaticResource Caption}"/>
         </Grid>
     </Grid>
 </Window>

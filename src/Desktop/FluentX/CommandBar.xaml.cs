@@ -242,6 +242,7 @@ public sealed partial class CommandBar : UserControl
 
     public SearchControl Search => CommandInput.Search;
     public Button QuickAction => ActionButton;
+    public Button SettingsButton => PreferencesButton;
 
     private AppWindowTitleBar? caption;
 

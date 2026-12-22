@@ -21,6 +21,7 @@ public sealed partial class MainWindow : Window
     private Results results = new([]);
     private int page;
     private string? sourceId;
+    private string libraryQuery = "";
     private bool changingSources, scanning, exporting;
     private string indexStatus = "Reading installed fonts…";
     private Scope CurrentScope => (Scope)Math.Max(0, Scopes.SelectedIndex);
@@ -33,9 +34,8 @@ public sealed partial class MainWindow : Window
         preferences.Folders ??= [];
         Bar.Attach(this);
         Bar.LogoInvoked += (_, _) => ResetFilters();
-        Bar.Search.PlaceholderText = "Search icons, fonts, U+ codes  ·  Ctrl+K";
-        Bar.Search.TextChanged += (_, _) => Search(delay: true);
-        Bar.Search.QuerySubmitted += (_, _) => Search();
+        ConfigureSearch();
+        Bar.SettingsButton.Click += Settings;
         Bar.QuickAction.Click += QuickActions;
         ToolTipService.SetToolTip(Bar.QuickAction, "Quick Actions   Ctrl+P");
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Bar.QuickAction, "Quick Actions");
@@ -117,6 +117,7 @@ public sealed partial class MainWindow : Window
             Details.IsPaneOpen = !compact;
         }
         Hint.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        Scopes.MaxHeight = Math.Clamp(Root.ActualHeight - 340, 120, 306);
         SettingsView.OpenPaneLength = Math.Clamp(width, 1, 344);
     }
 
@@ -194,7 +195,7 @@ public sealed partial class MainWindow : Window
         search?.Cancel();
         var current = search = new CancellationTokenSource();
         var token = current.Token;
-        var query = Bar.Search.Text.Trim();
+        var query = libraryQuery;
         var scope = CurrentScope;
         var id = sourceId;
         var snapshot = catalog;
@@ -236,7 +237,6 @@ public sealed partial class MainWindow : Window
         Tiles.ItemsSource = items;
         Tiles.SelectedItem = items.FirstOrDefault(h => h.Key == keep) ?? items.FirstOrDefault();
         if (Selected != null) Tiles.ScrollIntoView(Selected);
-        UpdateSelection();
     }
 
     private void StatusLine()
