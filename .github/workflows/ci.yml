@@ -36,7 +36,7 @@ jobs:
         run: task restore
 
       - name: Build
-        run: task build
+        run: dotnet build Desktop.slnx -c Debug --no-restore '-p:DesktopRunner=true'
 
       - name: Test
         run: task test
