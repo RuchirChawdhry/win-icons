@@ -1,1 +1,73 @@
-# win-icons
+# Win Icons
+
+A local icon and glyph browser for **Windows 11 x64** built with .NET 10, WinUI 3 and FluentX. Dark mode is the default. Use the gear beside Quick Actions to change theme, export size, glyph ink or source folders.
+
+**Development status** · The implementation and Windows runner scripts are in this repository. The first Windows build, core tests and desktop smoke pass are pending. No binary release is published.
+
+## Find an icon
+
+Press **Ctrl+K** and type a name, a tag, a character, a font or a module. Terms are combined. Select a source on the left to restrict the grid to a single face or file. Click the Win Icons logo to clear filters.
+
+| Search | What to expect |
+| --- | --- |
+| `fluent wireless` | Segoe Fluent Icons results with related names or tags |
+| `U+E701` | Every indexed face containing that code point |
+| `Segoe U+1F600` | The grinning face code point in matching fonts |
+| `shell32 #3` | Resource group 3 in matching files, where present |
+| `imageres.dll.mun` | Icons in the Windows image resource pack |
+| `> toggle theme` | A command you can run with Enter |
+
+Browse by category, use the source filter for long lists, or right-click a tile to isolate its source. Double-click to show the inspector. The star saves a favorite by source and code. Font characters copied to another app can look different unless you choose the same font there.
+
+## What gets indexed
+
+* DirectWrite supplies locally available font faces and their Unicode ranges. The browser omits control, whitespace and formatting characters. It indexes individual mapped characters, including supplementary planes. Shaped sequences, alternate forms without a code point and arbitrary font files in custom folders are outside this version.
+* Windows symbols include the Segoe icon, symbol and emoji families, Webdings and Wingdings. Microsoft's 1,574 Segoe labels and associated tags are applied where the installed face supports the character. Other characters use Unicode 15 names when available.
+* The scanner checks the Windows directory, System32, SysWOW64 and their recognized language directories. SystemResources, Resources, SystemApps and folders added with **Ctrl+O** are scanned recursively. The scanner skips reparse points. Removing an additional folder only removes it from indexing.
+* Resource sources include DLL, EXE, MUN, OCX, MUI (including .dll.mui), CPL, SCR, PE-based ICL libraries and standalone ICO files. The reader uses named and numeric RT_GROUP_ICON entries. Older 16-bit NE libraries and loose bitmap resources are unsupported. A language file containing only strings has no icons to show.
+* Preferences, favorite IDs, extra folder paths and the resource metadata cache live under `%LOCALAPPDATA%\WinIcons`. Every launch rebuilds font coverage and checks resource timestamps and sizes. **F5** bypasses the resource cache. Settings reports cache hits, skipped inputs and the last diagnostic.
+
+## Export
+
+| Format | Output |
+| --- | --- |
+| PNG | Selected item on transparency, 32–1024 px |
+| JPG | Selected item on white, 32–1024 px |
+| ICO | Original frames for resource groups or standalone files. Font glyphs use 16, 20, 24, 32, 48, 64, 128 and 256 px PNG frames. |
+| JSON | All matches in the current result snapshot, across every page. Each row includes kind, source, face, code, name, character and tags. File paths can include personal folder names. |
+
+For a complete JSON catalog, clear filters and wait for **Ready**. Use a narrower search for smaller exports. The image and JSON writers stage output alongside the destination before replacing it. The application ships search metadata and reads Windows icon binaries locally. Check the source's redistribution terms before sharing assets.
+
+## Keyboard
+
+| Keys | Action |
+| --- | --- |
+| Ctrl+K or Ctrl+F | Focus search. Type `>` to browse commands. |
+| Ctrl+P | Quick Actions |
+| Ctrl+B / Ctrl+I | Toggle sources / inspector |
+| Ctrl+, | Settings |
+| Ctrl+D | Toggle favorite |
+| Ctrl+C / Ctrl+Shift+C | Copy character or resource reference / copy full reference |
+| Ctrl+S / Ctrl+Shift+S | Export PNG / export filtered JSON |
+| Ctrl+O / F5 | Add folder / rebuild index |
+| Ctrl+Left / Ctrl+Right | Previous / next page outside text fields |
+| Esc | Dismiss an overlay or clear the search |
+
+## Windows development
+
+Use an interactive Windows 11 x64 workstation with PowerShell 7, Git, Go Task, WinApp CLI, the x64 .NET SDK 10.0.405, .NET and Windows Desktop runtimes 10.0.16, and the x64 Windows App Runtime matching Windows App SDK 2.7.2. NuGet supplies Windows SDK BuildTools 10.0.28000.3231. No MSIX registration is needed.
+
+The external Windows runner uses the following sequence in the repository root.
+
+```powershell
+task doctor
+task restore
+task build
+task test
+task smoke
+task run
+```
+
+Keep the three generated NuGet lockfiles after a successful initial restore. Subsequent restores use locked mode. The runner uses fixed slots in `.artifacts`. The smoke scenario opens Settings through UI Automation. See the [Windows validation checklist](docs/checkpoints/0001-win-icons.md) and [design decisions and source credits](docs/adr/0001-catalog.md).
+
+[MIT license](LICENSE) · [Third-party notices](licenses)
