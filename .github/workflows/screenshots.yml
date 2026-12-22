@@ -45,7 +45,7 @@ jobs:
       - name: Restore and build
         run: |
           task restore
-          task build
+          dotnet build Desktop.slnx -c Debug --no-restore '-p:DesktopRunner=true'
 
       - name: Launch Win Icons
         id: app
