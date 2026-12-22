@@ -27,13 +27,6 @@ jobs:
         with:
           version: '3.55.0'
 
-      - name: Install Windows App SDK runtime
-        run: |
-          $url = "https://aka.ms/windowsappsdk/1.8/latest/windowsappruntimeinstall-x64"
-          Invoke-WebRequest $url -OutFile war.exe
-          Start-Process .\war.exe -ArgumentList "--quiet" -Wait
-        shell: pwsh
-
       - name: Restore and build
         run: |
           task restore
