@@ -1,0 +1,97 @@
+name: Screenshots
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: win-icons-screenshots
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    name: Capture Win Icons
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Set up Task
+        uses: RuchirChawdhry/ci-workflows/actions/setup-task@130df7c5f4e8a288e5dc18f950beee09ee82aa1e # central-ci
+        with:
+          version: '3.55.0'
+
+      - name: Set up WinApp CLI
+        uses: microsoft/setup-WinAppCli@9288bd0729bd3f71e2ed1b9eb247dc91470b824e # v0.3.0
+        with:
+          version: v0.8.0
+
+      - name: Verify Windows desktop prerequisites
+        run: task doctor
+
+      - name: Restore and build
+        run: |
+          task restore
+          task build
+
+      - name: Launch Win Icons
+        id: app
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = (Resolve-Path -LiteralPath '.artifacts/bin/Desktop/debug_win-x64/WinIcons.exe').Path
+          $app = Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe) -PassThru
+          "pid=$($app.Id)" >> $env:GITHUB_OUTPUT
+          $deadline = [DateTime]::UtcNow.AddSeconds(45)
+          do {
+            $app.Refresh()
+            if ($app.HasExited) { throw "Win Icons exited before capture: $($app.ExitCode)" }
+            if ($app.MainWindowHandle -ne [IntPtr]::Zero -and $app.MainWindowTitle -ceq 'Win Icons') {
+              "hwnd=$($app.MainWindowHandle.ToInt64())" >> $env:GITHUB_OUTPUT
+              return
+            }
+            Start-Sleep -Milliseconds 250
+          } while ([DateTime]::UtcNow -lt $deadline)
+          throw 'No Win Icons window appeared with the expected title.'
+
+      - name: Capture application screenshot and UI evidence
+        id: screenshot
+        uses: RuchirChawdhry/ci-workflows/actions/capture-screenshot@130df7c5f4e8a288e5dc18f950beee09ee82aa1e # central-ci
+        with:
+          setup-winapp: 'false'
+          window-hwnd: ${{ steps.app.outputs.hwnd }}
+          app-pid: ${{ steps.app.outputs.pid }}
+          expected-title: Win Icons
+          output: screenshots/win-icons/overview.png
+          capture-mode: application
+          capture-tree: 'true'
+          capture-controls: 'true'
+          control-limit: '40'
+          capture-menus: 'true'
+          menu-limit: '20'
+
+      - name: Upload screenshot evidence
+        if: always()
+        uses: RuchirChawdhry/ci-workflows/actions/upload-evidence@130df7c5f4e8a288e5dc18f950beee09ee82aa1e # central-ci
+        with:
+          name: win-icons-screenshots
+          path: screenshots/win-icons/
+          if-no-files-found: warn
+          retention-days: '14'
+
+      - name: Close Win Icons
+        if: always() && steps.app.outputs.pid != ''
+        run: |
+          Stop-Process -Id ([int]${{ steps.app.outputs.pid }}) -ErrorAction SilentlyContinue
