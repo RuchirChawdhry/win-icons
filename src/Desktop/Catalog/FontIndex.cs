@@ -40,7 +40,7 @@ internal static class FontIndex
             try
             {
                 List<Mark> items = [];
-                foreach (var range in face.UnicodeRanges)
+                foreach (var range in face.UnicodeRanges.OrderBy(r => r.First))
                 {
                     token.ThrowIfCancellationRequested();
                     for (uint scalar = range.First; scalar <= Math.Min(range.Last, 0x10FFFFu); scalar++)

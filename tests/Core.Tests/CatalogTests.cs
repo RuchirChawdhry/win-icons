@@ -15,6 +15,8 @@ public sealed class CatalogTests
     [TestMethod]
     [DataRow("fluent WIRELESS", "U+E701")]
     [DataRow("u+e702", "U+E702")]
+    [DataRow("U+01F600", "U+1F600")]
+    [DataRow("Segoe U+E701 wireless", "U+E701")]
     [DataRow("😀", "U+1F600")]
     [DataRow("sample #7", "#7")]
     public void MatchesBothSourceAndSymbol(string query, string code) =>

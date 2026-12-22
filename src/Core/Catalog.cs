@@ -1,4 +1,5 @@
 using System.Text;
+using System.Globalization;
 
 namespace WinIcons.Core;
 
@@ -28,10 +29,10 @@ public sealed record Source(string Location, Kind Kind, string Face = "", ushort
 
 // Share character metadata between faces. Avoid a view model per glyph in the catalog.
 public sealed record Mark(string Code, string Name, string Character = "", string Tags = "",
-    int? ResourceId = null, string? ResourceName = null)
+    int? ResourceId = null, string? ResourceName = null, int Scalar = -1)
 {
     public static Mark Glyph(int scalar, string? name, string tags = "") =>
-        new($"U+{scalar:X4}", name ?? $"U+{scalar:X4}", new Rune(scalar).ToString(), tags);
+        new($"U+{scalar:X4}", name ?? $"U+{scalar:X4}", new Rune(scalar).ToString(), tags, Scalar: scalar);
 
     public bool Matches(string term)
     {
@@ -50,7 +51,22 @@ public sealed record Hit(Source Source, Mark Mark)
     public string Reference => Source.IsFont ? $"{Source.Display} · {Mark.Code}" : $"{Source.Location} · {Mark.Code}";
 }
 
-public sealed record Group(Source Source, Mark[] Items);
+// DirectWrite ranges are stored in scalar order. A code lookup visits one entry per face.
+public sealed record Group(Source Source, Mark[] Items)
+{
+    public Mark? AtScalar(int scalar)
+    {
+        int lo = 0, hi = Items.Length - 1;
+        while (lo <= hi)
+        {
+            int mid = lo + (hi - lo) / 2;
+            if (Items[mid].Scalar == scalar) return Items[mid];
+            if (Items[mid].Scalar < scalar) lo = mid + 1;
+            else hi = mid - 1;
+        }
+        return null;
+    }
+}
 
 public sealed record Results(Group[] Groups)
 {
@@ -74,6 +90,17 @@ public sealed record Results(Group[] Groups)
         IReadOnlySet<string> favorites, CancellationToken token = default)
     {
         string[] terms = query.Split(' ', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        int? exact = null;
+        foreach (var term in terms)
+            if (term.StartsWith("U+", StringComparison.OrdinalIgnoreCase)
+                && int.TryParse(term.AsSpan(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var scalar)
+                && Rune.IsValid(scalar))
+            {
+                if (exact != null && exact != scalar) return new([]);
+                exact = scalar;
+            }
+        // Faces usually share the same Mark for ordinary Unicode characters.
+        Dictionary<Mark, bool> common = new(ReferenceEqualityComparer.Instance);
         List<Group> groups = [];
         foreach (var group in catalog)
         {
@@ -83,22 +110,36 @@ public sealed record Results(Group[] Groups)
             if (scope == Scope.Favorites && !favorites.Any(f => f.StartsWith(source.Id + "|", StringComparison.Ordinal)))
                 continue;
 
+            if (exact != null && !source.IsFont) continue;
             var remaining = terms.Where(t => t.StartsWith('#') || t.StartsWith("U+", StringComparison.OrdinalIgnoreCase)
                 || !(source.Display.Contains(t, StringComparison.OrdinalIgnoreCase)
                     || !source.IsFont && source.Location.Contains(t, StringComparison.OrdinalIgnoreCase))).ToArray();
+            if (exact.HasValue)
+            {
+                if (group.AtScalar(exact.Value) is { } glyph &&
+                    remaining.All(t => t.StartsWith("U+", StringComparison.OrdinalIgnoreCase)
+                        ? int.TryParse(t.AsSpan(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var code) && code == glyph.Scalar
+                        : glyph.Matches(t)) &&
+                    (scope != Scope.Favorites || favorites.Contains(Hit.KeyOf(source, glyph))))
+                    groups.Add(new(source, [glyph]));
+                continue;
+            }
             if (remaining.Length == 0 && scope != Scope.Favorites)
             {
                 groups.Add(group);
                 continue;
             }
 
+            bool share = source.IsFont && remaining.Length == terms.Length && terms.Length > 0;
             List<Mark> matches = [];
             for (int i = 0; i < group.Items.Length; ++i)
             {
                 if ((i & 1023) == 0) token.ThrowIfCancellationRequested();
                 var item = group.Items[i];
-                if (MatchesAll(item, remaining) &&
-                    (scope != Scope.Favorites || favorites.Contains(Hit.KeyOf(source, item))))
+                bool match;
+                if (!share) match = MatchesAll(item, remaining);
+                else if (!common.TryGetValue(item, out match)) common[item] = match = MatchesAll(item, remaining);
+                if (match && (scope != Scope.Favorites || favorites.Contains(Hit.KeyOf(source, item))))
                     matches.Add(item);
             }
             if (matches.Count != 0) groups.Add(new(source, matches.ToArray()));
