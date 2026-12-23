@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.Windows.Storage.Pickers;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
+using WinIcons.Catalog;
 using WinIcons.Core;
 using WinIcons.Imaging;
 
