@@ -22,10 +22,41 @@ jobs:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
 
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
       - name: Set up Task
         uses: RuchirChawdhry/ci-workflows/actions/setup-task@130df7c5f4e8a288e5dc18f950beee09ee82aa1e # central-ci
         with:
           version: '3.55.0'
+
+      - name: Set up WinApp CLI
+        uses: microsoft/setup-WinAppCli@9288bd0729bd3f71e2ed1b9eb247dc91470b824e # v0.3.0
+        with:
+          version: v0.3.0
+
+      - name: Install Windows App Runtime
+        run: |
+          $runtime = Get-AppxPackage -Name Microsoft.WindowsAppRuntime.2 |
+            Where-Object Architecture -eq X64
+          if (-not $runtime) {
+            $installer = Join-Path $env:RUNNER_TEMP 'WindowsAppRuntimeInstall-2.7.2-x64.exe'
+            Invoke-WebRequest `
+              -Uri 'https://aka.ms/windowsappsdk/2.7/2.7.2/windowsappruntimeinstall-x64.exe' `
+              -OutFile $installer `
+              -MaximumRetryCount 3 `
+              -RetryIntervalSec 2 `
+              -TimeoutSec 120
+            $process = Start-Process -FilePath $installer -ArgumentList '--quiet' -Wait -PassThru
+            if ($process.ExitCode -ne 0) {
+              throw "Windows App Runtime installer failed with exit code $($process.ExitCode)."
+            }
+          }
+
+      - name: Verify Windows desktop prerequisites
+        run: task doctor
 
       - name: Restore and build
         run: |
@@ -34,11 +65,7 @@ jobs:
           dotnet build tests/Core.Tests/Core.Tests.csproj -c Debug --no-restore '-p:DesktopRunner=true'
           dotnet build src/Desktop/Desktop.csproj -c Debug --no-restore --no-dependencies `
             '-p:DesktopRunner=true' `
-            '-p:TargetPlatformVersion=10.0.26100.0' `
-            '-p:WindowsAppSDKSelfContained=true' `
-            '-p:SelfContained=true' `
-            '-p:RuntimeIdentifier=win-x64'
-
+            '-p:TargetPlatformVersion=10.0.26100.0'
       - name: Launch Win Icons
         id: app
         run: |
@@ -60,7 +87,7 @@ jobs:
         id: screenshot
         uses: RuchirChawdhry/ci-workflows/actions/capture-screenshot@130df7c5f4e8a288e5dc18f950beee09ee82aa1e # central-ci
         with:
-          setup-winapp: 'true'
+          setup-winapp: 'false'
           window-hwnd: ${{ steps.app.outputs.hwnd }}
           app-pid: ${{ steps.app.outputs.pid }}
           expected-title: Win Icons
