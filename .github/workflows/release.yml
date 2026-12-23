@@ -122,6 +122,23 @@ jobs:
           $sourceArchive = Join-Path $dist "WinIcons-$tag-source.zip"
           git archive --format=zip --output=$sourceArchive --prefix="WinIcons-$tag/" $env:GITHUB_SHA
 
+      - name: Render release banner and checksum assets
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $tag = $env:RELEASE_TAG
+          $dist = Join-Path $env:GITHUB_WORKSPACE 'dist'
+          $template = Get-Content .github/release/WinIcons-Release.svg -Raw
+          if (!$template.Contains('>vX.Y.Z<')) { throw 'Missing banner version placeholder.' }
+          $banner = Join-Path $dist "WinIcons-$tag-banner"
+          $template.Replace('>vX.Y.Z<', ">$tag<") | Set-Content "$banner.svg" -Encoding utf8NoBOM
+          $renderer = Join-Path $env:RUNNER_TEMP 'banner-renderer'
+          New-Item -ItemType Directory -Force $renderer | Out-Null
+          npm install --prefix $renderer --ignore-scripts --no-audit --no-fund '@resvg/resvg-js@2.6.2'
+          Push-Location $renderer
+          try {
+            node -e "const fs=require('node:fs'),{Resvg}=require('@resvg/resvg-js'),base=process.argv[1]; fs.writeFileSync(base+'.png',new Resvg(fs.readFileSync(base+'.svg')).render().asPng())" $banner
+          } finally { Pop-Location }
+
           Get-ChildItem $dist -File | Sort-Object Name | ForEach-Object {
             '{0} *{1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name
           } | Set-Content (Join-Path $dist "WinIcons-$tag.sha256")
@@ -193,4 +210,5 @@ jobs:
             --repo $env:GITHUB_REPOSITORY `
             --verify-tag `
             --title "Win Icons $tag" `
+            --notes "![Win Icons $tag]($env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/download/$tag/WinIcons-$tag-banner.png)" `
             --generate-notes

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title">
+<title id="title">Win Icons release</title>
+<!-- Edit product, version, tagline, platform and repository below. Replace the mark group in a 48 by 48 coordinate system. -->
+<defs>
+<radialGradient id="backdrop" cx="78%" cy="40%" r="74%">
+<stop stop-color="#143c77"/><stop offset=".55" stop-color="#0a1936"/><stop offset="1" stop-color="#060d1e"/>
+</radialGradient>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+<path d="M0 40V0H40" fill="none" stroke="#8dbfff" stroke-opacity=".2"/>
+</pattern>
+<linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".65" stop-color="white"/></linearGradient>
+<mask id="veil"><rect width="1280" height="640" fill="url(#fade)"/></mask>
+<path id="cross" d="M-8 0H8M0 -8V8" stroke="#90caff" stroke-width="2"/>
+    <linearGradient id="sky" x1="25%" y1="0%" x2="70%" y2="100%">
+      <stop stop-color="#5CDEFF"/>
+      <stop offset=".52" stop-color="#1396FF"/>
+      <stop offset="1" stop-color="#1741D9"/>
+    </linearGradient>
+    <linearGradient id="mint" x1="25%" y1="0%" x2="70%" y2="100%">
+      <stop stop-color="#64FAD4"/>
+      <stop offset=".52" stop-color="#00C7B3"/>
+      <stop offset="1" stop-color="#007C99"/>
+    </linearGradient>
+    <linearGradient id="iris" x1="25%" y1="0%" x2="70%" y2="100%">
+      <stop stop-color="#E09BFF"/>
+      <stop offset=".52" stop-color="#9C55F8"/>
+      <stop offset="1" stop-color="#5124CF"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="25%" y1="0%" x2="70%" y2="100%">
+      <stop stop-color="#FFE568"/>
+      <stop offset=".52" stop-color="#FFAC16"/>
+      <stop offset="1" stop-color="#F45B08"/>
+    </linearGradient>
+<g id="mark">
+  <rect x="2" y="2" width="20" height="20" rx="5" fill="url(#sky)"/>
+  <circle cx="36" cy="12" r="10" fill="url(#mint)"/>
+  <path fill="url(#iris)" d="M9.2 27.6 Q12 22.3 14.8 27.6 L22.3 41.3 Q24.5 46 19.3 46 H4.7 Q-.5 46 1.7 41.3Z"/>
+  <path fill="url(#sun)" d="M34.4 26.2 Q36 22 37.6 26.2 C39.4 31.5 40.5 32.6 45.8 34.4 Q50 36 45.8 37.6 C40.5 39.4 39.4 40.5 37.6 45.8 Q36 50 34.4 45.8 C32.6 40.5 31.5 39.4 26.2 37.6 Q22 36 26.2 34.4 C31.5 32.6 32.6 31.5 34.4 26.2Z"/>
+</g></defs>
+<rect width="1280" height="640" fill="url(#backdrop)"/>
+<g mask="url(#veil)">
+<rect width="1280" height="640" fill="url(#grid)"/>
+<g fill="none" stroke="#83bcfe" stroke-opacity=".32">
+<circle cx="960" cy="320" r="280"/><circle cx="960" cy="320" r="240" stroke-dasharray="4 8"/>
+<path d="M760 0V640M1160 0V640M560 120H1280M560 520H1280M760 120L1160 520M760 520L1160 120"/>
+</g>
+<use xlink:href="#cross" x="760" y="120"/><use xlink:href="#cross" x="1160" y="120"/>
+<use xlink:href="#cross" x="760" y="520"/><use xlink:href="#cross" x="1160" y="520"/>
+</g>
+<use xlink:href="#mark" transform="translate(768 128) scale(8)"/>
+<g font-family="Segoe UI, Arial, sans-serif" fill="#f5faff">
+<g id="accent" fill="#68dafa">
+<rect x="88" y="104" width="42" height="4" rx="2"/>
+<text x="148" y="113" font-size="20" font-weight="bold" letter-spacing="4">RELEASE</text>
+<text id="version" x="86" y="364" font-size="78" font-weight="bold" letter-spacing="-3">vX.Y.Z</text>
+</g>
+<text id="product" x="82" y="270" font-size="122" font-weight="bold" letter-spacing="-6">Win Icons</text>
+<text id="tagline" x="88" y="432" font-size="28" fill="#cadcf6">Find, preview and export icons and glyphs.</text>
+<path d="M88 500H624" stroke="#344664"/>
+<g font-size="20" fill="#aec4e4">
+<text id="platform" x="88" y="548">Windows 11 · x64</text>
+<text id="repository" x="624" y="548" text-anchor="end">RuchirChawdhry / win-icons</text>
+</g></g></svg>
