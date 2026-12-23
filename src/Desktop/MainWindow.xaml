@@ -44,7 +44,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <fx:CommandBar x:Name="Bar" QuickActionPlacement="BeforeMinimize" LogoLeftClick="Action">
+        <fx:CommandBar x:Name="Bar" Background="#104584" QuickActionPlacement="BeforeMinimize" LogoLeftClick="Action">
             <fx:CommandBar.Logo>
                 <StackPanel Orientation="Horizontal" Spacing="10">
                     <Grid Width="22" Height="22">

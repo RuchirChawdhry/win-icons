@@ -38,7 +38,6 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         SetInitialBounds();
         Bar.Attach(this);
-        if (!settingsLoad.IsCompletedSuccessfully) ApplyTheme();
         Status.Text = indexStatus;
         SetLibraryEnabled(false);
         Root.Loaded += Start;
@@ -115,7 +114,7 @@ public sealed partial class MainWindow : Window
         };
         Tiles.SelectionChanged += (_, _) => UpdateSelection();
         if (!Sizes.Contains(preferences.Size)) preferences.Size = 256;
-        ApplyTheme();
+        if (preferences.Light) ApplyTheme();
         Sidebar.IsPaneOpen = preferences.Wide;
         RegisterKeys();
         Root.SizeChanged += (_, args) => Layout(args.NewSize.Width);
