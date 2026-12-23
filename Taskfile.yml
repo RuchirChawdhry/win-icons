@@ -18,3 +18,6 @@ tasks:
     cmds: ['pwsh -NoProfile -File scripts/desktop.ps1 audit']
   version:
     cmds: ['pwsh -NoProfile -File scripts/version.ps1 {{.CLI_ARGS}}']
+  tag:
+    desc: Push the release tag for the committed version to origin
+    cmds: ['pwsh -NoProfile -File scripts/tag.ps1']

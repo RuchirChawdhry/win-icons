@@ -2,11 +2,9 @@
 
 Keep one version number for the whole repository. `Directory.Build.props` owns the `<Version>` property, and MSBuild imports it into every project under the root, so the assembly, file and informational versions of `WinIcons.Core`, `WinIcons.exe` and the test assembly follow the repository version without per-project edits.
 
-`scripts/version.ps1` is the only supported way to change it. Without arguments it prints the current version. With `patch`, `minor`, `major` or an explicit `major.minor.patch` argument it validates the value, rewrites `<Version>`, updates `ProductVersion` in `packaging/variables.yml`, and regenerates `packaging/Variables.wxi` through the existing `Generate-Variables.ps1`. The Taskfile exposes the script as `task version -- <version>`.
+Edit the version directly or use `task version -- patch`, `minor`, `major` or an explicit three-part version. Both WiX targets receive `ProductVersion` from MSBuild's `$(Version)`. The packaging YAML and generated include carry no version.
 
-Packaging follows the same number. `WinIcons.wixproj` defaults `ProductVersion` to `$(Version)` when no property is supplied, so local installer builds match the assemblies, while the release workflow keeps overriding it from the `v*` tag. The workflow verifies that the tag matches the repository version before building, so a stale bump fails the release instead of shipping an installer and binaries that disagree.
-
-For automatic publication, run `task version -- patch` and push the version changes to main with the exact subject `chore(release): vX.Y.Z`. The release job checks the version increase and WiX mirrors. After tests and an installed MSI launch check it creates the tag at the triggering SHA and publishes the source archive, MSI, EXE and checksums. It never moves an existing tag. Manual dispatch remains validation only. Direct matching tag pushes still build and publish.
+Push the release commit, then run `task tag` to push a matching lightweight tag to origin. A matching version tag pushed with Git works equally well. Only tag pushes publish releases. The workflow checks the version before building and requires tests and an installed MSI launch check before publishing. Manual runs validate without publishing.
 
 ## SDK and application runtime versions
 

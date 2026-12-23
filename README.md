@@ -74,7 +74,13 @@ task smoke
 task run
 ```
 
-Run `task version -- patch` to increment the patch version and regenerate WiX metadata. Use `minor` or `major` for larger bumps. Push a commit titled `chore(release): vX.Y.Z` with the version change to main. The release workflow validates the versions, builds and checks the installed application, then tags that commit and publishes the assets. Pushing a matching version tag is also supported. A manual run only validates.
+### Publishing a release
+
+1. Run `task version -- patch` (or `minor`, `major`, or an explicit version). Alternatively edit only `<Version>` in `Directory.Build.props`. Skip this step if the version is already correct.
+2. Commit and push the intended changes to main. Any commit message works.
+3. Run `task tag` on that commit. It pushes `vX.Y.Z` to origin and starts the release workflow.
+
+The tag must match the version in the tagged commit. After validation, GitHub publishes the MSI, EXE, source ZIP and SHA-256 checksums with generated release notes. Manual runs validate only. Retry transient failures from Actions without moving the tag.
 
 Keep the three generated NuGet lockfiles after a successful initial restore. Subsequent restores use locked mode. The runner uses fixed slots in `.artifacts`. The smoke scenario opens Settings through UI Automation. See the [Windows validation checklist](docs/checkpoints/0001-win-icons.md) and [design decisions and source credits](docs/adr/0001-catalog.md).
 
