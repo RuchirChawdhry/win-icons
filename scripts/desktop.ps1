@@ -1,13 +1,29 @@
 #requires -Version 7.0
 [CmdletBinding()]
 param([Parameter(Mandatory, Position=0)]
-    [ValidateSet('doctor','restore','build','test','smoke','run','release','audit')]
+    [ValidateSet('doctor','restore','build','test','smoke','run','release','build-release','publish-release','audit')]
     [string]$Action)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $art = Join-Path $root '.artifacts'
 $exe = Join-Path $art 'bin/Desktop/debug_win-x64/WinIcons.exe'
+
+# Apply Windows SDK properties only to Desktop. Core is platform neutral.
+$desktopProps = @(
+    '-p:DesktopRunner=true'
+    '-p:TargetPlatformVersion=10.0.26100.0'
+    '-p:_GlobalPropertiesToRemoveFromProjectReferences=TargetPlatformVersion'
+)
+
+function Build-Desktop([string]$Configuration) {
+    Invoke-DotNet build tests/Core.Tests/Core.Tests.csproj -c $Configuration --no-restore '-p:DesktopRunner=true'
+    Invoke-DotNet build src/Desktop/Desktop.csproj -c $Configuration --no-restore --no-dependencies @desktopProps
+}
+
+function Publish-Desktop {
+    Invoke-DotNet publish src/Desktop/Desktop.csproj -c Release --no-build --no-restore @desktopProps
+}
 
 function Invoke-DotNet {
     & dotnet @args
@@ -22,6 +38,7 @@ function Assert-Layout {
         foreach ($project in Get-ChildItem $dir.FullName -Directory) {
             $slots = switch ($project.Name) {
                 'Desktop' { 'debug_win-x64','release_win-x64' }
+                'WinIcons' { 'debug','release' }
                 'Core' { 'debug','release' }
                 'Core.Tests' { 'debug','release' }
                 default { throw "Unregistered project $project" }
@@ -73,16 +90,18 @@ try {
             $busy = Get-Process -Name 'WinIcons' -ErrorAction SilentlyContinue |
                 Where-Object Path -eq $exe
             if ($busy) { throw "Close $exe (PID $($busy.Id)) before building." }
-            Invoke-DotNet build Desktop.slnx -c Debug --no-restore -p:DesktopRunner=true
+            Build-Desktop Debug
         }
         test {
             Invoke-DotNet test --project tests/Core.Tests/Core.Tests.csproj --configuration Debug --no-build --no-restore --minimum-expected-tests 2 --results-directory "$art/results"
         }
         run { Start-Process -FilePath $exe }
         smoke { & "$PSScriptRoot/smoke.ps1" -Exe $exe }
+        build-release { Build-Desktop Release }
+        publish-release { Publish-Desktop }
         release {
-            Invoke-DotNet build Desktop.slnx -c Release --no-restore -p:DesktopRunner=true
-            Invoke-DotNet publish src/Desktop/Desktop.csproj -c Release --no-build --no-restore -p:DesktopRunner=true
+            Build-Desktop Release
+            Publish-Desktop
         }
         audit { Get-ChildItem $art -File -Recurse | Measure-Object Length -Sum }
     }

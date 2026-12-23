@@ -39,12 +39,7 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           task restore
-          $p = '-p:DesktopRunner=true'
-          dotnet build src/Core/Core.csproj -c Debug --no-restore $p
-          dotnet build tests/Core.Tests/Core.Tests.csproj -c Debug --no-restore $p
-          dotnet build src/Desktop/Desktop.csproj -c Debug --no-restore --no-dependencies $p `
-            '-p:TargetPlatformVersion=10.0.26100.0' `
-            '-p:_GlobalPropertiesToRemoveFromProjectReferences=TargetPlatformVersion'
+          task build
       - name: Launch Win Icons
         id: app
         run: |

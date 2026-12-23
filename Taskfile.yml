@@ -12,6 +12,10 @@ tasks:
     cmds: ['pwsh -NoProfile -File scripts/desktop.ps1 smoke']
   run:
     cmds: ['pwsh -NoProfile -File scripts/desktop.ps1 run']
+  build-release:
+    cmds: ['pwsh -NoProfile -File scripts/desktop.ps1 build-release']
+  publish-release:
+    cmds: ['pwsh -NoProfile -File scripts/desktop.ps1 publish-release']
   release:
     cmds: ['pwsh -NoProfile -File scripts/desktop.ps1 release']
   audit:
