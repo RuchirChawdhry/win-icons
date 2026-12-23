@@ -1,5 +1,6 @@
 <Project Sdk="WixToolset.Sdk/7.0.1">
   <PropertyGroup>
+    <AcceptEula>wix7</AcceptEula>
     <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
     <InstallerPlatform>x64</InstallerPlatform>
     <OutputType Condition="'$(BuildBundle)' == 'true'">Bundle</OutputType>
