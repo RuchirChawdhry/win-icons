@@ -25,6 +25,8 @@
         EmbedCab="yes"
         CompressionLevel="high" />
 
+    <Icon Id="WinIcons.ico" SourceFile="$(var.InstallerIcon)" />
+    <Property Id="ARPPRODUCTICON" Value="WinIcons.ico" />
     <Property Id="ARPURLINFOABOUT" Value="$(var.RepositoryUrl)" />
     <Property Id="ARPHELPLINK" Value="$(var.IssuesUrl)" />
     <Property Id="ARPNOREPAIR" Value="1" />

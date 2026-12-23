@@ -12,10 +12,12 @@
       HelpUrl="$(var.IssuesUrl)"
       UpdateUrl="$(var.ReleasesUrl)"
       Copyright="!(loc.Copyright)"
+      IconSourceFile="$(var.InstallerIcon)"
       Compressed="yes">
 
     <BootstrapperApplication>
       <bal:WixStandardBootstrapperApplication
+          LogoFile="$(var.InstallerLogo)"
           Theme="hyperlinkLicense"
           LicenseUrl="$(var.LicenseUrl)"
           LaunchTarget="[LocalAppDataFolder]Win Icons\WinIcons.exe"
