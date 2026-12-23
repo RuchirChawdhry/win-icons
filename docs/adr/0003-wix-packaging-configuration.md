@@ -189,16 +189,18 @@ Do not add screenshots, arbitrary font files, Windows system icons, third-party 
 
 ### 8. Use WiX's supported customization points
 
-Recommended customization:
+| Concern | WiX customization point | Decision |
+| --- | --- | --- |
+| Setup executable and Add/Remove Programs icon | 'Bundle/@IconSourceFile' | Use 'assets/WinIcons.ico'. |
+| WixStdBA branding | 'bal:WixStandardBootstrapperApplication/@LogoFile' | Use 'assets/WinIcons-logo.png'. |
+| Large-theme sidebar branding | 'LogoSideFile' | Use only if a large WixStdBA theme needs it. |
+| Standard setup flow | 'Theme', 'ShowVersion', 'LicenseUrl' or 'LicenseFile', 'LocalizationFile', 'LaunchTarget' | Use the standard WixStdBA attributes; launch the installed app through 'LaunchTarget'. |
+| Start Menu and desktop shortcuts | 'Icon/@SourceFile' plus 'Shortcut/@Icon' | Use the multi-resolution 'WinIcons.ico'. |
+| Installer strings | 'en-us.wxl' | Keep display text localized here. |
+| Custom bootstrapper code | Custom theme XML or custom BA | Do not add this for the first release. |
+| Windows chrome or launch custom actions | Custom caption controls or custom action | Do not use these; WixStdBA already supports the required launch behavior. |
 
-- 'Bundle/@IconSourceFile' for the setup executable and Add/Remove Programs icon;
-- 'bal:WixStandardBootstrapperApplication/@LogoFile' for the WixStdBA logo;
-- 'LogoSideFile' only for a large WixStdBA theme that benefits from it;
-- 'Theme', 'ShowVersion', 'LicenseUrl' or 'LicenseFile', 'LocalizationFile' and 'LaunchTarget' for the standard setup flow;
-- 'Icon/@SourceFile' plus 'Shortcut/@Icon' for Start Menu and desktop shortcut icons;
-- 'en-us.wxl' for localized display strings.
-
-Prefer WixStdBA theme attributes and localization over replacing the bootstrapper with custom code. Custom theme XML or a custom bootstrapper application is not justified for Win Icons' first release. Do not customize Windows caption controls, invent installer chrome, or use a custom action merely to launch the application: use WixStdBA's 'LaunchTarget' support.
+Prefer WixStdBA theme attributes and localization over replacing the bootstrapper with custom code.
 
 ### 9. Clarify the “free app” WiX option
 
