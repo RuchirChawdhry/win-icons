@@ -14,9 +14,10 @@ public sealed partial class MainWindow : Window
         "Windows symbols", "Installed fonts", "System modules", "Language files", "Legacy icons"];
     private static readonly string[] CuratedTitles = ["All curated", "Essential UI", "Classic"];
     private static readonly int[] Sizes = [32, 64, 128, 256, 512, 1024];
-    private readonly Preferences preferences;
-    private readonly Exception? storageError;
-    private readonly HashSet<string> favorites;
+    private Preferences preferences = new();
+    private Exception? storageError;
+    private HashSet<string> favorites = new(StringComparer.Ordinal);
+    private readonly Task<Preferences> settingsLoad;
     private readonly CancellationTokenSource lifetime = new();
     private CancellationTokenSource? scan, search;
     private Group[] catalog = [], filtered = [];
@@ -33,12 +34,32 @@ public sealed partial class MainWindow : Window
 
     public MainWindow()
     {
+        settingsLoad = Task.Run(LocalData.Initialize);
         InitializeComponent();
-        try { preferences = LocalData.Initialize(); }
-        catch (Exception e) { preferences = new(); storageError = e; }
+        Bar.Attach(this);
+        if (!settingsLoad.IsCompletedSuccessfully) ApplyTheme();
+        Status.Text = indexStatus;
+        SetLibraryEnabled(false);
+        Root.Loaded += Start;
+        Closed += (_, _) =>
+        {
+            lifetime.Cancel();
+            search?.Cancel();
+            scan?.Cancel();
+        };
+    }
+
+    private void SetLibraryEnabled(bool enabled)
+    {
+        Bar.IsEnabled = SettingsView.IsEnabled = enabled;
+        foreach (var control in LibraryToolbar.Children.OfType<Control>())
+            control.IsEnabled = enabled;
+    }
+
+    private void ConfigureLibrary()
+    {
         favorites = new(preferences.Favorites ?? [], StringComparer.Ordinal);
         preferences.Folders ??= [];
-        Bar.Attach(this);
         Bar.LogoInvoked += (_, _) => ResetFilters();
         ConfigureSearch();
         Bar.SettingsButton.Click += Settings;
@@ -74,16 +95,9 @@ public sealed partial class MainWindow : Window
         Sidebar.IsPaneOpen = preferences.Wide;
         RegisterKeys();
         Root.SizeChanged += (_, args) => Layout(args.NewSize.Width);
-        Root.Loaded += Start;
-        Closed += (_, _) =>
-        {
-            lifetime.Cancel();
-            search?.Cancel();
-            scan?.Cancel();
-        };
     }
 
-    private void Start(object sender, RoutedEventArgs args)
+    private async void Start(object sender, RoutedEventArgs args)
     {
         Root.Loaded -= Start;
         var area = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(AppWindow.Id,
@@ -92,7 +106,13 @@ public sealed partial class MainWindow : Window
         int w = Math.Min((int)(1360 * scale), (int)(area.Width * .94));
         int h = Math.Min((int)(880 * scale), (int)(area.Height * .93));
         AppWindow.MoveAndResize(new RectInt32(area.X + (area.Width - w) / 2, area.Y + (area.Height - h) / 2, w, h));
-        Layout(w / scale);
+        try { preferences = await settingsLoad; }
+        catch (Exception e) { storageError = e; }
+        if (lifetime.IsCancellationRequested) return;
+
+        ConfigureLibrary();
+        SetLibraryEnabled(true);
+        Layout(Root.ActualWidth > 0 ? Root.ActualWidth : w / scale);
         UpdateSelection();
         ApplyLaunchTask();
         if (storageError != null)
@@ -102,8 +122,14 @@ public sealed partial class MainWindow : Window
             Warn("Could not open the library", storageError);
         }
         else StartIndex(false);
-        try { ShellTasks.Publish(); }
-        catch (Exception e) { System.Diagnostics.Debug.WriteLine(e); }
+        // Shell links use COM. Keep their creation and publication on one STA.
+        var publisher = new Thread(() =>
+        {
+            try { ShellTasks.Publish(); }
+            catch (Exception e) { System.Diagnostics.Debug.WriteLine(e); }
+        }) { IsBackground = true, Name = "Win Icons Jump List" };
+        publisher.SetApartmentState(ApartmentState.STA);
+        publisher.Start();
     }
 
     private void ApplyTheme()
