@@ -55,7 +55,7 @@ For a complete JSON catalog, clear filters and wait for **Ready**. Use a narrowe
 
 ## Windows development
 
-Use an interactive Windows 11 x64 workstation with PowerShell 7, Git, Go Task, WinApp CLI, the x64 .NET SDK 10.0.405, .NET and Windows Desktop runtimes 10.0.16, and the x64 Windows App Runtime matching Windows App SDK 2.7.2. NuGet supplies Windows SDK BuildTools 10.0.28000.3231. No MSIX registration is needed.
+Use an interactive Windows 11 x64 workstation with PowerShell 7, Git, Go Task, WinApp CLI, the x64 .NET SDK 10.0.405, .NET and Windows Desktop runtimes 10.0.x (latest installed patch recommended), and the x64 Windows App Runtime matching Windows App SDK 2.7.2. NuGet supplies Windows SDK BuildTools 10.0.28000.3231. No MSIX registration is needed. End users do not need the SDK or its exact runtime patch; Win Icons accepts installed .NET 10.0 servicing releases.
 
 The external Windows runner uses the following sequence in the repository root.
 

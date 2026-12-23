@@ -10,8 +10,9 @@
     <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
     <ArtifactsPivots>$(Configuration.ToLowerInvariant())</ArtifactsPivots>
     <ArtifactsPivots Condition="'$(MSBuildProjectName)' == 'Desktop'">$(ArtifactsPivots)_win-x64</ArtifactsPivots>
-    <PinnedDotNetRuntimeVersion>10.0.16</PinnedDotNetRuntimeVersion>
-    <RollForward>Disable</RollForward>
+    <MinimumDotNetRuntimeVersion>10.0.0</MinimumDotNetRuntimeVersion>
+    <RollForward>LatestPatch</RollForward>
+    <TargetLatestRuntimePatch>false</TargetLatestRuntimePatch>
     <SelfContained>false</SelfContained>
     <IsPackable>false</IsPackable>
     <Version>0.9.3</Version>

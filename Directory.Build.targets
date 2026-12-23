@@ -1,9 +1,9 @@
 <Project>
-  <!-- Pin the loadable .NET frameworks without overriding the Windows SDK reference pack. -->
-  <Target Name="PinDotNetRuntimeFrameworks" BeforeTargets="ProcessFrameworkReferences">
+  <!-- Set minimum loadable .NET framework versions only; keep SDK and Windows reference packs pinned. -->
+  <Target Name="SetMinimumDotNetRuntimeFrameworks" BeforeTargets="ProcessFrameworkReferences">
     <ItemGroup>
       <FrameworkReference Update="Microsoft.NETCore.App;Microsoft.WindowsDesktop.App;Microsoft.WindowsDesktop.App.WPF;Microsoft.WindowsDesktop.App.WindowsForms"
-                          RuntimeFrameworkVersion="$(PinnedDotNetRuntimeVersion)" />
+                          RuntimeFrameworkVersion="$(MinimumDotNetRuntimeVersion)" />
     </ItemGroup>
   </Target>
 

@@ -45,8 +45,9 @@ try {
         if ((dotnet --version) -ne '10.0.405') { throw 'Install .NET SDK 10.0.405 x64.' }
         $installed = dotnet --list-runtimes --arch x64
         foreach ($name in 'Microsoft.NETCore.App','Microsoft.WindowsDesktop.App') {
-            if (!($installed | Select-String -SimpleMatch "$name 10.0.16 [")) {
-                throw "Install $name 10.0.16 x64."
+            $pattern = '^' + [regex]::Escape($name) + ' 10\.0\.\d+ \['
+            if (!($installed | Select-String -Pattern $pattern)) {
+                throw "Install $name 10.0.x x64."
             }
         }
 

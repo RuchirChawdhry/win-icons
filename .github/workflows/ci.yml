@@ -44,6 +44,9 @@ jobs:
             '-p:TargetPlatformVersion=10.0.26100.0' `
             '-p:_GlobalPropertiesToRemoveFromProjectReferences=TargetPlatformVersion'
 
+      - name: Verify desktop runtime configuration
+        run: pwsh -NoProfile -File scripts/Verify-RuntimeConfig.ps1 -Path .artifacts/bin/Desktop/debug_win-x64/WinIcons.runtimeconfig.json
+
       - name: Test
         run: task test
 

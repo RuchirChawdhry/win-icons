@@ -85,6 +85,9 @@ jobs:
           dotnet publish src/Desktop/Desktop.csproj -c Release --no-build --no-restore @desktopProps
 
 
+      - name: Verify published runtime configuration
+        run: pwsh -NoProfile -File scripts/Verify-RuntimeConfig.ps1 -Path .artifacts/publish/Desktop/release_win-x64/WinIcons.runtimeconfig.json
+
       - name: Restore WiX packaging project
         run: dotnet restore packaging/WinIcons.wixproj
 
