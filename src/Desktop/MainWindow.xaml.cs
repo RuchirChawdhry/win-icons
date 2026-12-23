@@ -36,6 +36,7 @@ public sealed partial class MainWindow : Window
     {
         settingsLoad = Task.Run(LocalData.Initialize);
         InitializeComponent();
+        SetInitialBounds();
         Bar.Attach(this);
         if (!settingsLoad.IsCompletedSuccessfully) ApplyTheme();
         Status.Text = indexStatus;
@@ -120,22 +121,31 @@ public sealed partial class MainWindow : Window
         Root.SizeChanged += (_, args) => Layout(args.NewSize.Width);
     }
 
-    private async void Start(object sender, RoutedEventArgs args)
+    [System.Runtime.InteropServices.DllImport("user32.dll", ExactSpelling = true)]
+    private static extern uint GetDpiForWindow(nint hwnd);
+
+    private void SetInitialBounds()
     {
-        Root.Loaded -= Start;
         var area = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(AppWindow.Id,
             Microsoft.UI.Windowing.DisplayAreaFallback.Primary).WorkArea;
-        double scale = Root.XamlRoot.RasterizationScale;
+        // The window exists before activation, but XamlRoot may not be attached yet.
+        uint dpi = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this));
+        double scale = dpi == 0 ? 1.0 : dpi / 96.0;
         int w = Math.Min((int)(1360 * scale), (int)(area.Width * .94));
         int h = Math.Min((int)(880 * scale), (int)(area.Height * .93));
         AppWindow.MoveAndResize(new RectInt32(area.X + (area.Width - w) / 2, area.Y + (area.Height - h) / 2, w, h));
+    }
+
+    private async void Start(object sender, RoutedEventArgs args)
+    {
+        Root.Loaded -= Start;
         try { preferences = await settingsLoad; }
         catch (Exception e) { storageError = e; }
         if (lifetime.IsCancellationRequested) return;
 
         ConfigureLibrary();
         SetLibraryEnabled(true);
-        Layout(Root.ActualWidth > 0 ? Root.ActualWidth : w / scale);
+        Layout(Root.ActualWidth);
         UpdateSelection();
         ApplyLaunchTask();
         if (storageError != null)
