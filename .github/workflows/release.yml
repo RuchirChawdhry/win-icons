@@ -8,7 +8,7 @@ on:
       - 'v*'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: win-icons-release-${{ github.ref }}
@@ -16,7 +16,9 @@ concurrency:
 
 jobs:
   release:
-    name: Build and publish release
+    name: Build and package release
+    outputs:
+      tag: ${{ steps.resolve_release_version.outputs.tag }}
     runs-on: windows-2025
     timeout-minutes: 30
     defaults:
@@ -71,6 +73,7 @@ jobs:
             throw "Expected tag $tag for this commit, received $env:GITHUB_REF_NAME."
           }
           "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
+          "tag=$tag" >> $env:GITHUB_OUTPUT
 
       - name: Restore
         id: restore
@@ -160,6 +163,56 @@ jobs:
 
           Get-ChildItem $dist -File | ForEach-Object { Write-Host $_.Name }
 
+      - name: Stage release assets
+        id: stage_assets
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-assets
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+      - name: Summarize failure
+        if: failure()
+        shell: pwsh
+        env:
+          STEP_RESULTS: ${{ toJSON(steps) }}
+        run: |
+          $results = $env:STEP_RESULTS | ConvertFrom-Json -AsHashtable
+          foreach ($id in $results.Keys) {
+            if ($results[$id].conclusion -ne 'failure') { continue }
+            $step = $id.Replace('_', ' ')
+            $url = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+            "### $env:GITHUB_WORKFLOW failed during $step" >> $env:GITHUB_STEP_SUMMARY
+            "[$($env:GITHUB_SHA.Substring(0,7)) · Open failed run]($url)" >> $env:GITHUB_STEP_SUMMARY
+            break
+          }
+
+  ui_automation:
+    name: Installed MSI accessibility and UI Automation
+    needs: release
+    runs-on: windows-2025
+    timeout-minutes: 12
+    env:
+      RELEASE_TAG: ${{ needs.release.outputs.tag }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out repository
+        id: check_out_repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download release assets
+        id: download_assets
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-assets
+          path: dist
+
       - name: Install required Windows App Runtime
         id: install_required_windows_app_runtime
         run: |
@@ -168,7 +221,7 @@ jobs:
           $process = Start-Process -FilePath $runtime -ArgumentList '--quiet' -Wait -PassThru
           if ($process.ExitCode -ne 0) { throw "Windows App Runtime installation failed: $($process.ExitCode)" }
 
-      - name: Smoke test actual MSI installation
+      - name: Install MSI, exercise UI Automation and uninstall
         id: smoke_test_actual_msi_installation
         run: |
           $msi = (Resolve-Path ("dist/WinIcons-{0}.msi" -f $env:RELEASE_TAG)).Path
@@ -194,7 +247,8 @@ jobs:
                 (Get-FileHash $installedIcon).Hash -ne (Get-FileHash $sourceIcon).Hash) {
               throw 'Installed MSI omitted or changed Assets/Taskbar.ico.'
             }
-            & ./scripts/smoke.ps1 -Exe $exe
+            $log = Join-Path $env:RUNNER_TEMP 'uia.log'
+            & ./scripts/smoke.ps1 -Exe $exe -Full *>&1 | Tee-Object -FilePath $log
           } finally {
             if ($installed) {
               $uninstall = Start-Process msiexec.exe -ArgumentList "/x `"$msi`" /qn /norestart" -Wait -PassThru
@@ -202,9 +256,57 @@ jobs:
             }
           }
 
+      - name: Save UI Automation and installer logs
+        id: save_ui_logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: installed-ui-evidence
+          path: |
+            ${{ runner.temp }}/uia.log
+            ${{ runner.temp }}/win-icons-install.log
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Summarize failure
+        if: failure()
+        shell: pwsh
+        env:
+          STEP_RESULTS: ${{ toJSON(steps) }}
+        run: |
+          $results = $env:STEP_RESULTS | ConvertFrom-Json -AsHashtable
+          foreach ($id in $results.Keys) {
+            if ($results[$id].conclusion -ne 'failure') { continue }
+            $step = $id.Replace('_', ' ')
+            $url = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+            "### $env:GITHUB_WORKFLOW failed during $step" >> $env:GITHUB_STEP_SUMMARY
+            "[$($env:GITHUB_SHA.Substring(0,7)) · Open failed run]($url)" >> $env:GITHUB_STEP_SUMMARY
+            break
+          }
+
+  publish:
+    name: Publish tested assets
+    needs: [release, ui_automation]
+    if: github.event_name == 'push'
+    permissions:
+      contents: write
+    runs-on: windows-2025
+    timeout-minutes: 10
+    env:
+      RELEASE_TAG: ${{ needs.release.outputs.tag }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Download release assets
+        id: download_assets
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-assets
+          path: dist
+
       - name: Publish validated assets
         id: publish_validated_assets_to_the_pushed_tag
-        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
