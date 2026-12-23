@@ -35,9 +35,9 @@
             <TitleBar.LeftHeader>
                 <StackPanel x:Name="LeadingGroup" Orientation="Horizontal">
                     <Grid x:Name="LogoArea" Visibility="Collapsed" VerticalAlignment="Center">
-                        <Button x:Name="LogoButton" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                        <Button x:Name="LogoButton" AutomationProperties.AutomationId="Home" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                             Background="Transparent" BorderThickness="0" Padding="0" MinWidth="0"
-                            Click="OnLogoClick" AutomationProperties.Name="Application menu"/>
+                            Click="OnLogoClick" AutomationProperties.Name="Clear filters and show all icons"/>
                         <StackPanel Orientation="Horizontal" IsHitTestVisible="False" VerticalAlignment="Center"
                             HorizontalAlignment="Center" x:Name="LogoContent">
                             <ContentControl x:Name="LogoHost" VerticalAlignment="Center" IsTabStop="False"/>
@@ -59,11 +59,11 @@
             <TitleBar.RightHeader>
                 <StackPanel Orientation="Horizontal">
                     <Grid x:Name="TrailingHost">
-                        <local:QuickActionButton x:Name="ActionButton" Style="{StaticResource DefaultButtonStyle}"/>
+                        <local:QuickActionButton x:Name="ActionButton" AutomationProperties.AutomationId="QuickActions" AutomationProperties.AcceleratorKey="Ctrl+P" Style="{StaticResource DefaultButtonStyle}"/>
                     </Grid>
                     <Button x:Name="PreferencesButton" Style="{StaticResource SubtleButtonStyle}"
                             Width="36" Height="36" Padding="0" Margin="0,0,8,0" VerticalAlignment="Center"
-                            AutomationProperties.Name="Settings" AutomationProperties.AutomationId="OpenSettings"
+                            AutomationProperties.Name="Settings" AutomationProperties.AutomationId="OpenSettings" AutomationProperties.AcceleratorKey="Ctrl+,"
                             ToolTipService.ToolTip="Settings   Ctrl+,">
                         <FontIcon Glyph="&#xE713;" FontSize="17"/>
                     </Button>

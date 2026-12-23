@@ -29,6 +29,7 @@ public sealed partial class MainWindow
             CloseButtonText = "Close",
             DefaultButton = ContentDialogButton.Close
         };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(dialog, "AboutDialog");
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(dialog, "About Win Icons");
         try { await dialog.ShowAsync(); }
         catch (Exception e) when (lifetime.IsCancellationRequested) { System.Diagnostics.Debug.WriteLine(e); }

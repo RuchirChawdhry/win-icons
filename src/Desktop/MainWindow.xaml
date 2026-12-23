@@ -39,23 +39,23 @@
                 <ScrollViewer>
                     <StackPanel Padding="22" Spacing="16">
                         <Grid>
-                            <TextBlock Text="Settings" Style="{ThemeResource TitleTextBlockStyle}" AutomationProperties.AutomationId="SettingsHeading"/>
+                            <TextBlock Text="Settings" Style="{ThemeResource TitleTextBlockStyle}" AutomationProperties.AutomationId="SettingsHeading" AutomationProperties.HeadingLevel="Level2"/>
                             <Button HorizontalAlignment="Right" Style="{StaticResource Square}" Click="Settings" AutomationProperties.Name="Close settings" AutomationProperties.AutomationId="CloseSettings">
                                 <FontIcon Glyph="&#xE711;" FontSize="14"/>
                             </Button>
                         </Grid>
-                        <ToggleSwitch x:Name="ThemeSwitch" AutomationProperties.AutomationId="ThemeSwitch" Header="Appearance" OnContent="Light" OffContent="Dark"/>
-                        <ComboBox x:Name="PixelSize" Header="PNG and JPG dimensions" HorizontalAlignment="Stretch"/>
-                        <ToggleSwitch x:Name="Ink" Header="Glyph ink for transparent PNG and ICO" OnContent="White" OffContent="Black"/>
+                        <ToggleSwitch x:Name="ThemeSwitch" AutomationProperties.AutomationId="ThemeSwitch" AutomationProperties.Name="Light theme" Header="Appearance" OnContent="Light" OffContent="Dark"/>
+                        <ComboBox x:Name="PixelSize" AutomationProperties.AutomationId="PixelSize" AutomationProperties.Name="Export image dimensions" Header="PNG and JPG dimensions" HorizontalAlignment="Stretch"/>
+                        <ToggleSwitch x:Name="Ink" AutomationProperties.AutomationId="Ink" AutomationProperties.Name="White glyphs on transparent backgrounds" Header="Glyph ink for transparent PNG and ICO" OnContent="White" OffContent="Black"/>
                         <TextBlock Text="Resource folders" Style="{ThemeResource SubtitleTextBlockStyle}"/>
                         <TextBlock Text="Folder changes apply the next time you rebuild the index (F5). Additional folders include subfolders." TextWrapping="Wrap"/>
-                        <ListView x:Name="Folders" MaxHeight="150" SelectionMode="Single" AutomationProperties.Name="Additional folders"/>
+                        <ListView x:Name="Folders" AutomationProperties.AutomationId="Folders" MaxHeight="150" SelectionMode="Single" AutomationProperties.Name="Additional folders"/>
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Content="Add folder…" Click="AddFolder"/>
-                            <Button Content="Remove" Click="RemoveFolder"/>
+                            <Button Content="Add folder…" AutomationProperties.AutomationId="AddFolder" Click="AddFolder"/>
+                            <Button Content="Remove" AutomationProperties.AutomationId="RemoveFolder" Click="RemoveFolder"/>
                         </StackPanel>
-                        <Button Content="Rebuild index" Click="Refresh"/>
-                        <TextBlock x:Name="Diagnostics" TextWrapping="Wrap" Style="{StaticResource Caption}" TextTrimming="None"/>
+                        <Button Content="Rebuild index" AutomationProperties.AutomationId="SettingsRebuild" Click="Refresh"/>
+                        <TextBlock x:Name="Diagnostics" AutomationProperties.AutomationId="Diagnostics" TextWrapping="Wrap" Style="{StaticResource Caption}" TextTrimming="None"/>
                     </StackPanel>
                 </ScrollViewer>
             </DataTemplate>
@@ -87,12 +87,12 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <Button Style="{StaticResource Square}" Click="ToggleSidebar" ToolTipService.ToolTip="Sources   Ctrl+B"
+            <Button Style="{StaticResource Square}" Click="ToggleSidebar" AutomationProperties.AutomationId="ToggleSidebar" ToolTipService.ToolTip="Sources   Ctrl+B"
                     AutomationProperties.Name="Toggle sources">
                 <FontIcon Glyph="&#xE700;" FontSize="16"/>
             </Button>
             <MenuBar Grid.Column="1" VerticalAlignment="Center" Background="Transparent">
-                <MenuBarItem Title="File" AccessKey="F">
+                <MenuBarItem Title="File" AutomationProperties.AutomationId="MenuFile" AccessKey="F">
                     <MenuFlyoutItem Text="Add resource folder…" Click="AddFolder" KeyboardAcceleratorTextOverride="Ctrl+O"/>
                     <MenuFlyoutSeparator/>
                     <MenuFlyoutItem Text="Export PNG…" Tag="png" Click="Save" KeyboardAcceleratorTextOverride="Ctrl+S"/>
@@ -100,36 +100,36 @@
                     <MenuFlyoutItem Text="Export ICO…" Tag="ico" Click="Save"/>
                     <MenuFlyoutItem Text="Export results as JSON…" Tag="json" Click="Save" KeyboardAcceleratorTextOverride="Ctrl+Shift+S"/>
                     <MenuFlyoutSeparator/>
-                    <MenuFlyoutItem Text="Exit" Click="ExitApp" KeyboardAcceleratorTextOverride="Alt+F4"/>
+                    <MenuFlyoutItem Text="Exit" AutomationProperties.AutomationId="CommandExit" Click="ExitApp" KeyboardAcceleratorTextOverride="Alt+F4"/>
                 </MenuBarItem>
-                <MenuBarItem Title="Edit" AccessKey="E">
-                    <MenuFlyoutItem Text="Search" Click="FocusSearch" KeyboardAcceleratorTextOverride="Ctrl+K"/>
+                <MenuBarItem Title="Edit" AutomationProperties.AutomationId="MenuEdit" AccessKey="E">
+                    <MenuFlyoutItem Text="Search" AutomationProperties.AutomationId="CommandSearch" Click="FocusSearch" KeyboardAcceleratorTextOverride="Ctrl+K"/>
                     <MenuFlyoutItem Text="Copy character or reference" Click="CopyValue" KeyboardAcceleratorTextOverride="Ctrl+C"/>
                     <MenuFlyoutItem Text="Copy source and code" Click="CopyReference" KeyboardAcceleratorTextOverride="Ctrl+Shift+C"/>
                     <MenuFlyoutItem Text="Toggle favorite" Click="ToggleFavorite" KeyboardAcceleratorTextOverride="Ctrl+D"/>
                 </MenuBarItem>
-                <MenuBarItem Title="View" AccessKey="V">
+                <MenuBarItem Title="View" AutomationProperties.AutomationId="MenuView" AccessKey="V">
                     <MenuFlyoutItem Text="Sources" Click="ToggleSidebar" KeyboardAcceleratorTextOverride="Ctrl+B"/>
                     <MenuFlyoutItem Text="Inspector" Click="ToggleDetails" KeyboardAcceleratorTextOverride="Ctrl+I"/>
                     <MenuFlyoutItem Text="Quick Actions" Click="QuickActions" KeyboardAcceleratorTextOverride="Ctrl+P"/>
                     <MenuFlyoutItem Text="Rebuild index" Click="Refresh" KeyboardAcceleratorTextOverride="F5"/>
-                    <MenuFlyoutItem Text="Settings" Click="Settings" KeyboardAcceleratorTextOverride="Ctrl+,"/>
+                    <MenuFlyoutItem Text="Settings" AutomationProperties.AutomationId="CommandSettings" Click="Settings" KeyboardAcceleratorTextOverride="Ctrl+,"/>
                 </MenuBarItem>
-                <MenuBarItem Title="Help" AccessKey="H">
-                    <MenuFlyoutItem Text="Wiki" Click="OpenWiki"/>
-                    <MenuFlyoutItem Text="About" Click="ShowAbout"/>
+                <MenuBarItem Title="Help" AutomationProperties.AutomationId="MenuHelp" AccessKey="H">
+                    <MenuFlyoutItem Text="Wiki" AutomationProperties.AutomationId="CommandWiki" Click="OpenWiki"/>
+                    <MenuFlyoutItem Text="About" AutomationProperties.AutomationId="CommandAbout" Click="ShowAbout"/>
                 </MenuBarItem>
             </MenuBar>
             <CommandBar Grid.Column="2" DefaultLabelPosition="Right" Background="Transparent" IsDynamicOverflowEnabled="True">
-                <AppBarButton Icon="Refresh" Label="Rebuild" Click="Refresh" ToolTipService.ToolTip="Rebuild index   F5"/>
-                <AppBarButton x:Name="CopyButton" Icon="Copy" Label="Copy" Click="CopyValue" ToolTipService.ToolTip="Copy   Ctrl+C"/>
-                <AppBarButton x:Name="StarButton" Icon="Favorite" Label="Favorite" Click="ToggleFavorite" ToolTipService.ToolTip="Toggle favorite   Ctrl+D"/>
-                <AppBarButton Icon="Save" Label="Export" Flyout="{StaticResource ExportMenu}"/>
+                <AppBarButton Icon="Refresh" AutomationProperties.AutomationId="RebuildIndex" Label="Rebuild" Click="Refresh" ToolTipService.ToolTip="Rebuild index   F5"/>
+                <AppBarButton x:Name="CopyButton" AutomationProperties.AutomationId="CopyButton" Icon="Copy" Label="Copy" Click="CopyValue" ToolTipService.ToolTip="Copy   Ctrl+C"/>
+                <AppBarButton x:Name="StarButton" AutomationProperties.AutomationId="StarButton" Icon="Favorite" Label="Favorite" Click="ToggleFavorite" ToolTipService.ToolTip="Toggle favorite   Ctrl+D"/>
+                <AppBarButton Icon="Save" AutomationProperties.AutomationId="ExportMenuButton" Label="Export" Flyout="{StaticResource ExportMenu}"/>
                 <AppBarSeparator/>
-                <AppBarButton Icon="View" Label="Inspector" Click="ToggleDetails" ToolTipService.ToolTip="Toggle inspector   Ctrl+I"/>
+                <AppBarButton Icon="View" AutomationProperties.AutomationId="ToggleInspector" Label="Inspector" Click="ToggleDetails" ToolTipService.ToolTip="Toggle inspector   Ctrl+I"/>
             </CommandBar>
         </Grid>
-        <InfoBar Grid.Row="2" x:Name="Notice" IsOpen="False"/>
+        <InfoBar Grid.Row="2" x:Name="Notice" AutomationProperties.AutomationId="Notice" IsOpen="False"/>
 
         <SplitView x:Name="SettingsView" Grid.Row="3" PanePlacement="Right" DisplayMode="Overlay" OpenPaneLength="344">
 
@@ -145,18 +145,18 @@
                         </Grid.RowDefinitions>
                         <TextBlock Text="LIBRARY" Margin="12,0" Style="{StaticResource Section}"/>
                         <StackPanel Grid.Row="1" Spacing="6">
-                            <ListView x:Name="Scopes" MaxHeight="392" SelectionMode="Single" AutomationProperties.Name="Library">
-                                <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xECA5;" FontSize="16"/><TextBlock Text="All icons"/></StackPanel></ListViewItem>
-                                <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE8F1;" FontSize="16"/><TextBlock Text="Curated"/></StackPanel></ListViewItem>
-                                <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE81C;" FontSize="16"/><TextBlock Text="Nostalgia"/></StackPanel></ListViewItem>
-                                <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE734;" FontSize="16"/><TextBlock Text="Favorites"/></StackPanel></ListViewItem>
-                                <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE790;" FontSize="16"/><TextBlock Text="Windows symbols"/></StackPanel></ListViewItem>
-                                <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE8D2;" FontSize="16"/><TextBlock Text="Installed fonts"/></StackPanel></ListViewItem>
-                                <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE74C;" FontSize="16"/><TextBlock Text="System modules"/></StackPanel></ListViewItem>
-                                <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE774;" FontSize="16"/><TextBlock Text="Language files"/></StackPanel></ListViewItem>
-                                <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE7F4;" FontSize="16"/><TextBlock Text="Legacy icons"/></StackPanel></ListViewItem>
+                            <ListView x:Name="Scopes" AutomationProperties.AutomationId="Scopes" MaxHeight="392" SelectionMode="Single" AutomationProperties.Name="Library">
+                                <ListViewItem AutomationProperties.AutomationId="ScopeAllicons" AutomationProperties.Name="All icons"><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xECA5;" FontSize="16"/><TextBlock Text="All icons"/></StackPanel></ListViewItem>
+                                <ListViewItem AutomationProperties.AutomationId="ScopeCurated" AutomationProperties.Name="Curated"><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE8F1;" FontSize="16"/><TextBlock Text="Curated"/></StackPanel></ListViewItem>
+                                <ListViewItem AutomationProperties.AutomationId="ScopeNostalgia" AutomationProperties.Name="Nostalgia"><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE81C;" FontSize="16"/><TextBlock Text="Nostalgia"/></StackPanel></ListViewItem>
+                                <ListViewItem AutomationProperties.AutomationId="ScopeFavorites" AutomationProperties.Name="Favorites"><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE734;" FontSize="16"/><TextBlock Text="Favorites"/></StackPanel></ListViewItem>
+                                <ListViewItem AutomationProperties.AutomationId="ScopeWindowssymbols" AutomationProperties.Name="Windows symbols"><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE790;" FontSize="16"/><TextBlock Text="Windows symbols"/></StackPanel></ListViewItem>
+                                <ListViewItem AutomationProperties.AutomationId="ScopeInstalledfonts" AutomationProperties.Name="Installed fonts"><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE8D2;" FontSize="16"/><TextBlock Text="Installed fonts"/></StackPanel></ListViewItem>
+                                <ListViewItem AutomationProperties.AutomationId="ScopeSystemmodules" AutomationProperties.Name="System modules"><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE74C;" FontSize="16"/><TextBlock Text="System modules"/></StackPanel></ListViewItem>
+                                <ListViewItem AutomationProperties.AutomationId="ScopeLanguagefiles" AutomationProperties.Name="Language files"><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE774;" FontSize="16"/><TextBlock Text="Language files"/></StackPanel></ListViewItem>
+                                <ListViewItem AutomationProperties.AutomationId="ScopeLegacyicons" AutomationProperties.Name="Legacy icons"><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE7F4;" FontSize="16"/><TextBlock Text="Legacy icons"/></StackPanel></ListViewItem>
                             </ListView>
-                            <ComboBox x:Name="CuratedChoice" SelectedIndex="0" Visibility="Collapsed"
+                            <ComboBox x:Name="CuratedChoice" AutomationProperties.AutomationId="CuratedChoice" SelectedIndex="0" Visibility="Collapsed"
                                       HorizontalAlignment="Stretch" AutomationProperties.Name="Curated collection">
                                 <ComboBoxItem Content="All curated"/>
                                 <ComboBoxItem Content="Essential UI"/>
@@ -164,8 +164,8 @@
                             </ComboBox>
                         </StackPanel>
                         <TextBlock Grid.Row="2" Margin="12,12,0,0" Text="SOURCES" Style="{StaticResource Section}"/>
-                        <TextBox Grid.Row="3" x:Name="SourceFilter" PlaceholderText="Filter sources" AutomationProperties.Name="Filter sources"/>
-                        <ListView Grid.Row="4" x:Name="Sources" SelectionMode="Single" AutomationProperties.Name="Sources">
+                        <TextBox Grid.Row="3" x:Name="SourceFilter" AutomationProperties.AutomationId="SourceFilter" PlaceholderText="Filter sources" AutomationProperties.Name="Filter sources"/>
+                        <ListView Grid.Row="4" x:Name="Sources" AutomationProperties.AutomationId="Sources" SelectionMode="Single" AutomationProperties.Name="Sources">
                             <ListView.ItemTemplate>
                                 <DataTemplate x:DataType="core:Source">
                                     <TextBlock Text="{x:Bind Display}" ToolTipService.ToolTip="{x:Bind Location}" TextTrimming="CharacterEllipsis"/>
@@ -180,7 +180,7 @@
                             <StackPanel Padding="20,18" Spacing="12">
                                 <Grid>
                                     <TextBlock Text="INSPECTOR" Style="{StaticResource Section}" VerticalAlignment="Center"/>
-                                    <Button Style="{StaticResource Square}" HorizontalAlignment="Right" Click="ToggleDetails" AutomationProperties.Name="Close inspector">
+                                    <Button Style="{StaticResource Square}" HorizontalAlignment="Right" Click="ToggleDetails" AutomationProperties.Name="Close inspector" AutomationProperties.AutomationId="CloseInspector">
                                         <FontIcon Glyph="&#xE711;" FontSize="13"/>
                                     </Button>
                                 </Grid>
@@ -188,13 +188,13 @@
                                       BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
                                     <ContentControl x:Name="Preview" HorizontalAlignment="Center" VerticalAlignment="Center" IsTabStop="False"/>
                                 </Grid>
-                                <TextBlock x:Name="NameText" Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap"/>
-                                <Button x:Name="CodeButton" Click="CopyCode" FontFamily="Consolas" ToolTipService.ToolTip="Copy code or resource ID"/>
+                                <TextBlock x:Name="NameText" AutomationProperties.AutomationId="NameText" Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap"/>
+                                <Button x:Name="CodeButton" AutomationProperties.AutomationId="CodeButton" Click="CopyCode" FontFamily="Consolas" ToolTipService.ToolTip="Copy code or resource ID"/>
                                 <TextBlock x:Name="TagText" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                                 <TextBlock Text="SOURCE" Style="{StaticResource Section}"/>
                                 <TextBlock x:Name="LocationText" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
-                                <Button Content="Copy reference" Click="CopyReference" HorizontalAlignment="Stretch"/>
-                                <DropDownButton Content="Export selection" HorizontalAlignment="Stretch">
+                                <Button Content="Copy reference" AutomationProperties.AutomationId="CopyReference" Click="CopyReference" HorizontalAlignment="Stretch"/>
+                                <DropDownButton Content="Export selection" AutomationProperties.AutomationId="ExportSelection" HorizontalAlignment="Stretch">
                                     <DropDownButton.Flyout>
                                         <MenuFlyout>
                                             <MenuFlyoutItem Text="PNG image" Tag="png" Click="Save"/>
@@ -215,12 +215,12 @@
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <StackPanel Spacing="3">
-                                <TextBlock x:Name="Heading" Text="All icons" Style="{ThemeResource TitleTextBlockStyle}" TextTrimming="CharacterEllipsis"/>
-                                <TextBlock x:Name="Subtitle" Text="Opening library…" Style="{StaticResource Caption}"/>
+                                <TextBlock x:Name="Heading" AutomationProperties.AutomationId="Heading" AutomationProperties.HeadingLevel="Level1" Text="All icons" Style="{ThemeResource TitleTextBlockStyle}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="Subtitle" AutomationProperties.AutomationId="Subtitle" AutomationProperties.LiveSetting="Polite" Text="Opening library…" Style="{StaticResource Caption}"/>
                             </StackPanel>
-                            <Button Grid.Column="1" x:Name="ResetButton" Content="Clear filters" Visibility="Collapsed" Click="Reset"/>
+                            <Button Grid.Column="1" x:Name="ResetButton" AutomationProperties.AutomationId="ResetButton" Content="Clear filters" Visibility="Collapsed" Click="Reset"/>
                         </Grid>
-                        <GridView Grid.Row="1" x:Name="Tiles" SelectionMode="Single" IsMultiSelectCheckBoxEnabled="False"
+                        <GridView Grid.Row="1" x:Name="Tiles" AutomationProperties.AutomationId="Tiles" SelectionMode="Single" IsMultiSelectCheckBoxEnabled="False"
                                   AutomationProperties.Name="Icon results" ContextRequested="TileMenu" DoubleTapped="Inspect">
                             <GridView.ItemsPanel>
                                 <ItemsPanelTemplate><ItemsWrapGrid Orientation="Horizontal"/></ItemsPanelTemplate>
@@ -245,12 +245,12 @@
                         </GridView>
                         <StackPanel x:Name="Empty" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
                             <FontIcon Glyph="&#xE721;" FontSize="32" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                            <TextBlock x:Name="EmptyText" Text="Building your library…" HorizontalAlignment="Center" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="EmptyText" AutomationProperties.AutomationId="EmptyText" Text="Building your library…" HorizontalAlignment="Center" TextWrapping="Wrap"/>
                         </StackPanel>
                         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12">
-                            <Button x:Name="Previous" Style="{StaticResource Square}" Click="BackPage" AutomationProperties.Name="Previous page" ToolTipService.ToolTip="Previous   Ctrl+Left"><FontIcon Glyph="&#xE76B;" FontSize="12"/></Button>
-                            <TextBlock x:Name="PageLabel" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
-                            <Button x:Name="Next" Style="{StaticResource Square}" Click="ForwardPage" AutomationProperties.Name="Next page" ToolTipService.ToolTip="Next   Ctrl+Right"><FontIcon Glyph="&#xE76C;" FontSize="12"/></Button>
+                            <Button x:Name="Previous" AutomationProperties.AutomationId="Previous" Style="{StaticResource Square}" Click="BackPage" AutomationProperties.Name="Previous page" ToolTipService.ToolTip="Previous   Ctrl+Left"><FontIcon Glyph="&#xE76B;" FontSize="12"/></Button>
+                            <TextBlock x:Name="PageLabel" AutomationProperties.AutomationId="PageLabel" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+                            <Button x:Name="Next" AutomationProperties.AutomationId="Next" Style="{StaticResource Square}" Click="ForwardPage" AutomationProperties.Name="Next page" ToolTipService.ToolTip="Next   Ctrl+Right"><FontIcon Glyph="&#xE76C;" FontSize="12"/></Button>
                         </StackPanel>
                     </Grid>
                 </SplitView>
@@ -259,7 +259,7 @@
         <Grid Grid.Row="4" Padding="14,6" ColumnSpacing="12" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <ProgressRing x:Name="Working" Width="16" Height="16" IsActive="True"/>
-            <TextBlock x:Name="Status" Grid.Column="1" Style="{StaticResource Caption}" AutomationProperties.LiveSetting="Polite"/>
+            <TextBlock x:Name="Status" AutomationProperties.AutomationId="Status" Grid.Column="1" Style="{StaticResource Caption}" AutomationProperties.LiveSetting="Polite"/>
             <TextBlock x:Name="Hint" Grid.Column="2" Text="Ctrl+K   Search      ·      &gt;   Commands      ·      Ctrl+P   Quick Actions" Style="{StaticResource Caption}"/>
         </Grid>
     </Grid>
