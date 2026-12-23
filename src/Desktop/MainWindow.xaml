@@ -26,6 +26,15 @@
                 <MenuFlyoutSeparator/>
                 <MenuFlyoutItem Text="All results as JSON" Tag="json" Click="Save" KeyboardAcceleratorTextOverride="Ctrl+Shift+S"/>
             </MenuFlyout>
+            <DataTemplate x:Key="AboutContent">
+                <StackPanel Spacing="8" Padding="12,8">
+                    <Image Source="ms-appx:///Assets/WinIcons.png" Width="80" Height="80" Margin="0,0,0,8"/>
+                    <TextBlock Text="Win Icons" Style="{ThemeResource TitleTextBlockStyle}" TextAlignment="Center"/>
+                    <TextBlock Text="{Binding}" TextAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    <TextBlock Text="Explore, search and export icons and glyphs from Windows and installed fonts."
+                               TextWrapping="Wrap" TextAlignment="Center" MaxWidth="280" Margin="0,8,0,0"/>
+                </StackPanel>
+            </DataTemplate>
         </Grid.Resources>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -81,6 +90,10 @@
                     <MenuFlyoutItem Text="Quick Actions" Click="QuickActions" KeyboardAcceleratorTextOverride="Ctrl+P"/>
                     <MenuFlyoutItem Text="Rebuild index" Click="Refresh" KeyboardAcceleratorTextOverride="F5"/>
                     <MenuFlyoutItem Text="Settings" Click="Settings" KeyboardAcceleratorTextOverride="Ctrl+,"/>
+                </MenuBarItem>
+                <MenuBarItem Title="Help" AccessKey="H">
+                    <MenuFlyoutItem Text="Wiki" Click="OpenWiki"/>
+                    <MenuFlyoutItem Text="About" Click="ShowAbout"/>
                 </MenuBarItem>
             </MenuBar>
             <CommandBar Grid.Column="2" DefaultLabelPosition="Right" Background="Transparent" IsDynamicOverflowEnabled="True">
