@@ -254,13 +254,13 @@ public sealed partial class MainWindow
         try { LocalData.SaveFolders(paths); }
         catch (Exception e) { Warn("Could not save folders", e); return; }
         preferences.Folders = paths;
-        if (settingsCreated) Folders.ItemsSource = paths;
+        if (settings != null) settings.Folders.ItemsSource = paths;
         Status.Text = "Folder changes saved. Rebuild the index (F5) to apply them.";
     }
 
     private void RemoveFolder(object sender, RoutedEventArgs e)
     {
-        if (Folders.SelectedItem is string path)
+        if (settings?.Folders.SelectedItem is string path)
             SetFolders(preferences.Folders.Where(f => f != path).ToArray());
     }
 
@@ -276,8 +276,12 @@ public sealed partial class MainWindow
 
     private void ChangeSettings()
     {
-        EnsureSettings();
-        SettingsView.IsPaneOpen = !SettingsView.IsPaneOpen;
+        try
+        {
+            EnsureSettings();
+            SettingsView.IsPaneOpen = !SettingsView.IsPaneOpen;
+        }
+        catch (Exception e) { Warn("Could not open Settings", e); }
     }
 
     private void ApplyLaunchTask()

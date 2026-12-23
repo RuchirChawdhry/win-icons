@@ -56,35 +56,47 @@ public sealed partial class MainWindow : Window
             control.IsEnabled = enabled;
     }
 
-    private bool settingsCreated;
+    private sealed record SettingsControls(ToggleSwitch Theme, ListView Folders, TextBlock Diagnostics);
+    private SettingsControls? settings;
     private string diagnosticsText = "";
 
     private void EnsureSettings()
     {
-        if (settingsCreated) return;
-        Root.FindName("SettingsContent");
-        ThemeSwitch.IsOn = preferences.Light;
-        ThemeSwitch.Toggled += (_, _) => { preferences.Light = ThemeSwitch.IsOn; ApplyTheme(); Persist(); };
-        Ink.IsOn = preferences.WhiteInk;
-        Ink.Toggled += (_, _) => { preferences.WhiteInk = Ink.IsOn; Persist(); };
-        PixelSize.ItemsSource = Sizes.Select(s => $"{s} × {s} px").ToArray();
-        PixelSize.SelectedIndex = Array.IndexOf(Sizes, preferences.Size);
-        PixelSize.SelectionChanged += (_, _) =>
+        if (settings != null) return;
+        // The template owns its namescope. Resolve children on the new pane before attaching it.
+        var pane = (FrameworkElement)((DataTemplate)Root.Resources["SettingsTemplate"]).LoadContent();
+        T ControlFor<T>(string name) where T : FrameworkElement =>
+            pane.FindName(name) as T ?? throw new InvalidOperationException($"Missing Settings control: {name}");
+
+        var theme = ControlFor<ToggleSwitch>("ThemeSwitch");
+        var ink = ControlFor<ToggleSwitch>("Ink");
+        var pixels = ControlFor<ComboBox>("PixelSize");
+        var folders = ControlFor<ListView>("Folders");
+        var diagnostics = ControlFor<TextBlock>("Diagnostics");
+        theme.IsOn = preferences.Light;
+        ink.IsOn = preferences.WhiteInk;
+        pixels.ItemsSource = Sizes.Select(s => $"{s} × {s} px").ToArray();
+        pixels.SelectedIndex = Array.IndexOf(Sizes, preferences.Size);
+        folders.ItemsSource = preferences.Folders;
+        diagnostics.Text = diagnosticsText;
+
+        theme.Toggled += (_, _) => { preferences.Light = theme.IsOn; ApplyTheme(); Persist(); };
+        ink.Toggled += (_, _) => { preferences.WhiteInk = ink.IsOn; Persist(); };
+        pixels.SelectionChanged += (_, _) =>
         {
-            if (PixelSize.SelectedIndex < 0) return;
-            preferences.Size = Sizes[PixelSize.SelectedIndex];
+            if (pixels.SelectedIndex < 0) return;
+            preferences.Size = Sizes[pixels.SelectedIndex];
             Persist();
         };
-        Folders.ItemsSource = preferences.Folders;
-        Diagnostics.Text = diagnosticsText;
-        settingsCreated = true;
+        SettingsView.Pane = pane;
+        settings = new(theme, folders, diagnostics);
     }
 
     private void ToggleTheme()
     {
-        if (settingsCreated)
+        if (settings != null)
         {
-            ThemeSwitch.IsOn = !ThemeSwitch.IsOn;
+            settings.Theme.IsOn = !settings.Theme.IsOn;
             return;
         }
         preferences.Light = !preferences.Light;
@@ -248,7 +260,7 @@ public sealed partial class MainWindow : Window
         indexStatus = $"{(done ? "Ready" : "Indexing…")}   ·   {catalog.Length:N0} sources   ·   {snapshot.Checked:N0} files";
         if (snapshot.Skipped > 0) indexStatus += $"   ·   {snapshot.Skipped:N0} skipped";
         diagnosticsText = $"{indexStatus}\n{(snapshot.FromDisk ? "Loaded from SQLite" : done ? "Saved to SQLite" : "Scanning sources")}\n{snapshot.LastError}";
-        if (settingsCreated) Diagnostics.Text = diagnosticsText;
+        if (settings != null) settings.Diagnostics.Text = diagnosticsText;
         StatusLine();
         UpdateSources();
         Search(preserve: true);

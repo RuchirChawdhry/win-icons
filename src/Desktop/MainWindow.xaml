@@ -35,6 +35,30 @@
                                TextWrapping="Wrap" TextAlignment="Center" MaxWidth="280" Margin="0,8,0,0"/>
                 </StackPanel>
             </DataTemplate>
+            <DataTemplate x:Key="SettingsTemplate">
+                <ScrollViewer>
+                    <StackPanel Padding="22" Spacing="16">
+                        <Grid>
+                            <TextBlock Text="Settings" Style="{ThemeResource TitleTextBlockStyle}" AutomationProperties.AutomationId="SettingsHeading"/>
+                            <Button HorizontalAlignment="Right" Style="{StaticResource Square}" Click="Settings" AutomationProperties.Name="Close settings" AutomationProperties.AutomationId="CloseSettings">
+                                <FontIcon Glyph="&#xE711;" FontSize="14"/>
+                            </Button>
+                        </Grid>
+                        <ToggleSwitch x:Name="ThemeSwitch" AutomationProperties.AutomationId="ThemeSwitch" Header="Appearance" OnContent="Light" OffContent="Dark"/>
+                        <ComboBox x:Name="PixelSize" Header="PNG and JPG dimensions" HorizontalAlignment="Stretch"/>
+                        <ToggleSwitch x:Name="Ink" Header="Glyph ink for transparent PNG and ICO" OnContent="White" OffContent="Black"/>
+                        <TextBlock Text="Resource folders" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+                        <TextBlock Text="Folder changes apply the next time you rebuild the index (F5). Additional folders include subfolders." TextWrapping="Wrap"/>
+                        <ListView x:Name="Folders" MaxHeight="150" SelectionMode="Single" AutomationProperties.Name="Additional folders"/>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="Add folder…" Click="AddFolder"/>
+                            <Button Content="Remove" Click="RemoveFolder"/>
+                        </StackPanel>
+                        <Button Content="Rebuild index" Click="Refresh"/>
+                        <TextBlock x:Name="Diagnostics" TextWrapping="Wrap" Style="{StaticResource Caption}" TextTrimming="None"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </DataTemplate>
         </Grid.Resources>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -108,32 +132,7 @@
         <InfoBar Grid.Row="2" x:Name="Notice" IsOpen="False"/>
 
         <SplitView x:Name="SettingsView" Grid.Row="3" PanePlacement="Right" DisplayMode="Overlay" OpenPaneLength="344">
-            <SplitView.Pane>
-                <Grid>
-                    <ScrollViewer x:Name="SettingsContent" x:Load="False">
-                        <StackPanel Padding="22" Spacing="16">
-                            <Grid>
-                                <TextBlock Text="Settings" Style="{ThemeResource TitleTextBlockStyle}" AutomationProperties.AutomationId="SettingsHeading"/>
-                                <Button HorizontalAlignment="Right" Style="{StaticResource Square}" Click="Settings" AutomationProperties.Name="Close settings" AutomationProperties.AutomationId="CloseSettings">
-                                    <FontIcon Glyph="&#xE711;" FontSize="14"/>
-                                </Button>
-                            </Grid>
-                            <ToggleSwitch x:Name="ThemeSwitch" AutomationProperties.AutomationId="ThemeSwitch" Header="Appearance" OnContent="Light" OffContent="Dark"/>
-                            <ComboBox x:Name="PixelSize" Header="PNG and JPG dimensions" HorizontalAlignment="Stretch"/>
-                            <ToggleSwitch x:Name="Ink" Header="Glyph ink for transparent PNG and ICO" OnContent="White" OffContent="Black"/>
-                            <TextBlock Text="Resource folders" Style="{ThemeResource SubtitleTextBlockStyle}"/>
-                            <TextBlock Text="Folder changes apply the next time you rebuild the index (F5). Additional folders include subfolders." TextWrapping="Wrap"/>
-                            <ListView x:Name="Folders" MaxHeight="150" SelectionMode="Single" AutomationProperties.Name="Additional folders"/>
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button Content="Add folder…" Click="AddFolder"/>
-                                <Button Content="Remove" Click="RemoveFolder"/>
-                            </StackPanel>
-                            <Button Content="Rebuild index" Click="Refresh"/>
-                            <TextBlock x:Name="Diagnostics" TextWrapping="Wrap" Style="{StaticResource Caption}" TextTrimming="None"/>
-                        </StackPanel>
-                    </ScrollViewer>
-                </Grid>
-            </SplitView.Pane>
+
             <SplitView x:Name="Sidebar" OpenPaneLength="234" IsPaneOpen="True" DisplayMode="Inline">
                 <SplitView.Pane>
                     <Grid Padding="12,18,12,8" RowSpacing="8">
