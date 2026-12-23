@@ -1,4 +1,4 @@
-# 0003 · Repository versioning
+# 0004 · Repository versioning
 
 Keep one version number for the whole repository. `Directory.Build.props` owns the `<Version>` property, and MSBuild imports it into every project under the root, so the assembly, file and informational versions of `WinIcons.Core`, `WinIcons.exe` and the test assembly follow the repository version without per-project edits.
 
