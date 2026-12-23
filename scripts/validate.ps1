@@ -56,7 +56,13 @@ try {
     if (Get-Command actionlint -ErrorAction SilentlyContinue) {
         actionlint @workflows
     } elseif ($env:GITHUB_ACTIONS -eq 'true') {
-        go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.9 @workflows
+        $env:GOBIN = Join-Path $env:RUNNER_TEMP 'winicons-lint'
+        $lint = Join-Path $env:GOBIN 'actionlint.exe'
+        if (!(Test-Path $lint)) {
+            go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.9
+            if ($LASTEXITCODE) { throw 'Could not install actionlint.' }
+        }
+        & $lint @workflows
     } else { throw 'Install actionlint and add it to PATH. See README.md.' }
     if ($LASTEXITCODE) { throw 'Workflow validation failed. See actionlint diagnostics above.' }
     Write-Host "Validated $($workflows.Count) workflows, $($xmlFiles.Count) XML files and WiX packaging."

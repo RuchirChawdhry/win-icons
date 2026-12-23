@@ -29,6 +29,13 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Cache pinned actionlint binary
+        id: cache_linter
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}/winicons-lint
+          key: actionlint-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/validate.ps1') }}
+
       - name: Validate workflows, XML and packaging
         id: validate_workflows_xml_and_packaging
         run: pwsh -NoProfile -File scripts/validate.ps1
@@ -38,6 +45,13 @@ jobs:
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
+
+      - name: Cache NuGet packages
+        id: cache_packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', '**/*.csproj', '**/*.wixproj', '**/*.props', '**/packages.lock.json', '**/NuGet.config') }}
 
       - name: Set up Task
         id: set_up_task
