@@ -1,115 +1,107 @@
 name: Screenshots
-
-on:
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
-concurrency:
-  group: win-icons-screenshots
-  cancel-in-progress: false
+on: workflow_dispatch
+permissions: { contents: write, pull-requests: write }
+concurrency: { group: win-icons-screenshots, cancel-in-progress: false }
+env:
+  APP_EXE: .artifacts/bin/Desktop/debug_win-x64/WinIcons.exe
+  APP_TITLE: Win Icons
+  SCREENSHOT_DIR: screenshots/win-icons
+  BASELINE_DIR: baseline/win-icons
+  MAX_DIFF_PIXELS: '500'
 
 jobs:
   capture:
     name: Capture Win Icons
     runs-on: windows-2025
     timeout-minutes: 15
-    defaults:
-      run:
-        shell: pwsh
+    defaults: { run: { shell: pwsh } }
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
-
       - name: Set up Task
         uses: RuchirChawdhry/ci-workflows/actions/setup-task@130df7c5f4e8a288e5dc18f950beee09ee82aa1e # central-ci
-        with:
-          version: '3.55.0'
-
+        with: { version: '3.55.0' }
       - name: Set up WinApp CLI
         uses: microsoft/setup-WinAppCli@9288bd0729bd3f71e2ed1b9eb247dc91470b824e # v0.3.0
-        with:
-          version: v0.8.0
-
-      - name: Install Windows App Runtime
-        run: |
-          $runtime = Get-AppxPackage -Name Microsoft.WindowsAppRuntime.2 |
-            Where-Object Architecture -eq X64
-          if (-not $runtime) {
-            $installer = Join-Path $env:RUNNER_TEMP 'WindowsAppRuntimeInstall-2.7.2-x64.exe'
-            Invoke-WebRequest `
-              -Uri 'https://aka.ms/windowsappsdk/2.7/2.7.2/windowsappruntimeinstall-x64.exe' `
-              -OutFile $installer `
-              -MaximumRetryCount 3 `
-              -RetryIntervalSec 2 `
-              -TimeoutSec 120
-            $process = Start-Process -FilePath $installer -ArgumentList '--quiet' -Wait -PassThru
-            if ($process.ExitCode -ne 0) {
-              throw "Windows App Runtime installer failed with exit code $($process.ExitCode)."
-            }
-          }
-
-      - name: Verify Windows desktop prerequisites
-        run: task doctor
-
-      - name: Restore and build
+        with: { version: v0.8.0 }
+      - name: Restore and build (self-contained WinUI)
         run: |
           task restore
-          dotnet build src/Core/Core.csproj -c Debug --no-restore '-p:DesktopRunner=true'
-          dotnet build tests/Core.Tests/Core.Tests.csproj -c Debug --no-restore '-p:DesktopRunner=true'
-          dotnet build src/Desktop/Desktop.csproj -c Debug --no-restore --no-dependencies `
-            '-p:DesktopRunner=true' `
-            '-p:TargetPlatformVersion=10.0.26100.0' `
-            '-p:_GlobalPropertiesToRemoveFromProjectReferences=TargetPlatformVersion'
+          $p = '-p:DesktopRunner=true'
+          dotnet build src/Core/Core.csproj -c Debug --no-restore $p
+          dotnet build tests/Core.Tests/Core.Tests.csproj -c Debug --no-restore $p
+          dotnet build src/Desktop/Desktop.csproj -c Debug --no-restore --no-dependencies $p `
+            '-p:TargetPlatformVersion=10.0.26100.0' '-p:WindowsAppSDKSelfContained=true' `
+            '-p:SelfContained=true' '-p:RuntimeIdentifier=win-x64'
       - name: Launch Win Icons
         id: app
         run: |
-          $exe = (Resolve-Path -LiteralPath '.artifacts/bin/Desktop/debug_win-x64/WinIcons.exe').Path
-          $app = Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe) -PassThru
+          $exe = (Resolve-Path $env:APP_EXE).Path
+          $app = Start-Process $exe -WorkingDirectory (Split-Path $exe) -PassThru
           "pid=$($app.Id)" >> $env:GITHUB_OUTPUT
           $deadline = [DateTime]::UtcNow.AddSeconds(45)
           do {
             $app.Refresh()
-            if ($app.HasExited) { throw "Win Icons exited before capture: $($app.ExitCode)" }
-            if ($app.MainWindowHandle -ne [IntPtr]::Zero -and $app.MainWindowTitle -ceq 'Win Icons') {
-              "hwnd=$($app.MainWindowHandle.ToInt64())" >> $env:GITHUB_OUTPUT
-              return
+            if ($app.HasExited) { throw "Exited early: $($app.ExitCode)" }
+            if ($app.MainWindowHandle -ne [IntPtr]::Zero -and $app.MainWindowTitle -ceq $env:APP_TITLE) {
+              "hwnd=$($app.MainWindowHandle.ToInt64())" >> $env:GITHUB_OUTPUT; return
             }
             Start-Sleep -Milliseconds 250
-          } while ([DateTime]::UtcNow -lt $deadline)
-
-      - name: Capture application screenshot and UI evidence
+          } until ([DateTime]::UtcNow -gt $deadline)
+          throw "No '$env:APP_TITLE' window within 45s."
+      - name: Capture screenshot and UI evidence
         id: screenshot
         uses: RuchirChawdhry/ci-workflows/actions/capture-screenshot@130df7c5f4e8a288e5dc18f950beee09ee82aa1e # central-ci
         with:
           setup-winapp: 'false'
           window-hwnd: ${{ steps.app.outputs.hwnd }}
           app-pid: ${{ steps.app.outputs.pid }}
-          expected-title: Win Icons
-          output: screenshots/win-icons/overview.png
+          expected-title: ${{ env.APP_TITLE }}
+          output: ${{ env.SCREENSHOT_DIR }}/overview.png
           capture-mode: application
           capture-tree: 'true'
           capture-controls: 'true'
           control-limit: '40'
           capture-menus: 'true'
           menu-limit: '20'
-
-      - name: Upload screenshot evidence
+      - name: Upload evidence
         if: always()
         uses: RuchirChawdhry/ci-workflows/actions/upload-evidence@130df7c5f4e8a288e5dc18f950beee09ee82aa1e # central-ci
         with:
           name: win-icons-screenshots
-          path: screenshots/win-icons/
+          path: ${{ env.SCREENSHOT_DIR }}/
           if-no-files-found: warn
           retention-days: '14'
-
+      - name: Compare to baseline (ImageMagick)
+        id: compare
+        run: |
+          $shot = "$env:SCREENSHOT_DIR/overview.png"; $base = "$env:BASELINE_DIR/overview.png"
+          if (!(Test-Path $base)) { "update=true" >> $env:GITHUB_OUTPUT; return }
+          $m = (& magick compare -metric AE $shot $base "$env:SCREENSHOT_DIR/diff.png" 2>&1 | Out-String).Trim()
+          if ($LASTEXITCODE -gt 1) { throw "magick compare failed: $m" }
+          $n = [int]($m -replace '\D', '')
+          "diff=$n" >> $env:GITHUB_OUTPUT
+          if ($n -gt [int]$env:MAX_DIFF_PIXELS) { "update=true" >> $env:GITHUB_OUTPUT } else { "update=false" >> $env:GITHUB_OUTPUT }
+      - name: Refresh baseline
+        if: steps.compare.outputs.update == 'true'
+        run: |
+          New-Item -Type Directory -Force $env:BASELINE_DIR | Out-Null
+          Copy-Item "$env:SCREENSHOT_DIR/overview.png" "$env:BASELINE_DIR/overview.png" -Force
+      - name: Create or update baseline PR
+        id: pr
+        if: steps.compare.outputs.update == 'true'
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          add-paths: |
+            ${{ env.BASELINE_DIR }}/
+            ${{ env.SCREENSHOT_DIR }}/
+          commit-message: chore(screenshots): refresh baseline
+          branch: ci/screenshots-baseline
+          base: main
+          title: chore(screenshots): refresh Win Icons baseline
+          body: |
+            Automated baseline refresh from run ${{ github.run_id }}.
+            Review ${{ env.SCREENSHOT_DIR }}/diff.png before merging.
       - name: Close Win Icons
         if: always() && steps.app.outputs.pid != ''
-        run: |
-          Stop-Process -Id ([int]${{ steps.app.outputs.pid }}) -ErrorAction SilentlyContinue
+        run: Stop-Process -Id ([int]${{ steps.app.outputs.pid }}) -ErrorAction SilentlyContinue
