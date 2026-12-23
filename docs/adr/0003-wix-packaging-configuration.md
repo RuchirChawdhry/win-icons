@@ -202,20 +202,27 @@ Do not add screenshots, arbitrary font files, Windows system icons, third-party 
 
 Prefer WixStdBA theme attributes and localization over replacing the bootstrapper with custom code.
 
-### 9. Clarify the “free app” WiX option
+### 9. Select the WiX v7 EULA option in the build
 
-There is no WiX switch that makes an application free. WiX v7's OSMF terms determine whether the **builder** owes a maintenance fee; they do not charge the person installing the MSI.
+WiX v7 requires an explicit EULA acceptance before it will build. This must be selected in the WiX project itself so local builds and CI use the same setting:
 
-For this project, the recorded position is:
+~~~
+<Project Sdk="WixToolset.Sdk/7.0.1">
+  <PropertyGroup>
+    <AcceptEula>wix7</AcceptEula>
+  </PropertyGroup>
+</Project>
+~~~
 
-- Win Icons is free and MIT-licensed;
-- it is currently an open-source personal project with no revenue-generating activity;
-- WiX v7 still requires explicit EULA acceptance;
-- if the project or its owner's WiX-built work later supports revenue-generating activity and reaches the documented US$10,000 annual gross-revenue threshold, reassess OSMF coverage;
-- do not claim that “free download” alone creates an exemption: FireGiant's FAQ says a free product can still be covered by the fee rules when it supports advertising, paid services or another revenue-generating organization.
+The complete 'packaging/WinIcons.wixproj' must contain '<AcceptEula>wix7</AcceptEula>'. Do not rely on an interactive prompt, a developer-local acceptance, or an undocumented CI environment setting.
 
-The WiX-generated MSI and Burn executable can be distributed under Win Icons' MIT terms; WiX's source/tooling license and OSMF/EULA obligations are separate.
+If CI invokes WiX directly instead of through MSBuild, pass the equivalent option:
 
+~~~
+wix build -acceptEula wix7 ...
+~~~
+
+This is the required WiX configuration for Win Icons' current free, open-source use. It records acceptance of the WiX v7 EULA; it does not alter the MSI's per-user scope or charge the person installing Win Icons. The build must fail if this setting is removed or changed.
 ## Consequences
 
 - Product metadata and release paths cannot silently drift between MSI, bundle and CI because YAML owns them.
