@@ -1,3 +1,5 @@
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -88,6 +90,8 @@ public sealed partial class MainWindow : Window
             preferences.Size = Sizes[pixels.SelectedIndex];
             Persist();
         };
+        SettingsView.PaneOpened += (_, _) => theme.Focus(FocusState.Programmatic);
+        SettingsView.PaneClosed += (_, _) => Bar.SettingsButton.Focus(FocusState.Programmatic);
         SettingsView.Pane = pane;
         settings = new(theme, folders, diagnostics);
     }
@@ -123,6 +127,19 @@ public sealed partial class MainWindow : Window
             if (changingSources) return;
             sourceId = (Sources.SelectedItem as Source)?.Id;
             Search();
+        };
+        Tiles.ContainerContentChanging += (_, args) =>
+        {
+            if (args.InRecycleQueue || args.Item is not Hit hit) return;
+            AutomationProperties.SetAutomationId(args.ItemContainer, $"Icon-{hit.Key}");
+            AutomationProperties.SetName(args.ItemContainer, $"{hit.Mark.Name}, {hit.Caption}, {hit.Source.Display}");
+            AutomationProperties.SetHelpText(args.ItemContainer, "Press Ctrl+C to copy or Ctrl+D to toggle favorite.");
+        };
+        Sources.ContainerContentChanging += (_, args) =>
+        {
+            if (args.InRecycleQueue || args.Item is not Source source) return;
+            AutomationProperties.SetName(args.ItemContainer, source.Display);
+            AutomationProperties.SetAutomationId(args.ItemContainer, $"Source-{source.Id}");
         };
         Tiles.SelectionChanged += (_, _) => UpdateSelection();
         if (!Sizes.Contains(preferences.Size)) preferences.Size = 256;
@@ -313,6 +330,7 @@ public sealed partial class MainWindow : Window
             results = found;
             Heading.Text = snapshot.FirstOrDefault(g => g.Source.Id == id)?.Source.Display ?? title;
             Subtitle.Text = $"{found.Count:N0} items   ·   {found.Groups.Length:N0} sources";
+            if (!scanning) Announce(Subtitle);
             ResetButton.Visibility = id != null || query.Length > 0 || scope != Scope.All
                 ? Visibility.Visible : Visibility.Collapsed;
             ShowPage(preserve ? Selected?.Key : null);
@@ -345,11 +363,22 @@ public sealed partial class MainWindow : Window
         else UpdateSelection();
     }
 
+    private static void Announce(FrameworkElement element)
+    {
+        if (!AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged)) return;
+        var peer = FrameworkElementAutomationPeer.FromElement(element)
+            ?? FrameworkElementAutomationPeer.CreatePeerForElement(element);
+        peer?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+    }
+
     private void StatusLine()
     {
         Working.IsActive = scanning || exporting;
         Working.Visibility = Working.IsActive ? Visibility.Visible : Visibility.Collapsed;
-        Status.Text = exporting ? "Exporting…" : indexStatus;
+        var message = exporting ? "Exporting…" : indexStatus;
+        if (Status.Text == message) return;
+        Status.Text = message;
+        if (!scanning) Announce(Status);
     }
 
     private void Warn(string title, Exception error)

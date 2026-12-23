@@ -94,6 +94,8 @@ public sealed partial class MainWindow
         StarButton.Label = saved ? "Unfavorite" : "Favorite";
         NameText.Text = item?.Mark.Name ?? "Select an icon";
         CodeButton.Content = item?.Mark.Code ?? "—";
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(CodeButton,
+            item == null ? "Copy code" : $"Copy code {item.Mark.Code}");
         TagText.Text = item?.Mark.Tags ?? "";
         TagText.Visibility = TagText.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         LocationText.Text = item == null ? "" : item.Source.IsFont ? item.Source.Display : item.Source.Location;
