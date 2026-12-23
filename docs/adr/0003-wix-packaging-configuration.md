@@ -1,35 +1,27 @@
 # 0003 · WiX packaging configuration
 
-## Status
+The installer must be repeatable in CI, require no elevation, create normal per-user shortcuts, and produce an MSI.
 
-Accepted
-
-## Context
-
-Win Icons is a free, MIT-licensed Windows 11 x64 WinUI 3 application. The installer must be repeatable in CI, require no elevation, create normal per-user shortcuts, and produce both an MSI and a Burn setup executable.
-
-The packaging configuration must have one human-edited source of truth. WiX authoring should consume generated values rather than duplicating the product name, version, publisher, install paths, URLs and build output paths across several XML files.
+The packaging configuration must have one human-edited source of truth in `yml` form. WiX authoring should consume generated values rather than duplicating the product name, version, publisher, install paths, URLs and build output paths across several XML files.
 
 This ADR supersedes the broad packaging shape in [0002 · Per-user WiX packaging](0002-per-user-packaging.md) where this decision is more specific.
 
-## Decision
-
-### 1. Use YAML as the source of packaging data
+## YAML as the source of packaging data
 
 Create 'packaging/packaging.yml'. It is the only hand-edited source for values such as:
 
-- product and publisher names;
-- package and bundle identifiers;
-- version;
-- architecture;
-- install-folder name;
-- repository, issue-tracker and license URLs;
-- publish output directory;
-- application executable;
-- icon and branding asset paths;
-- release notes or display text.
+- product and publisher names
+- package and bundle identifiers
+- version
+- architecture
+- install-folder name
+- repository, issue-tracker and license URLs
+- publish output directory
+- application executable
+- icon and branding asset paths
+- release notes or display text
 
-WiX does not natively parse YAML. The build must therefore run a small deterministic generator before WiX compilation:
+Since WiX does not natively parse YAML, the build must run a small deterministic generator before WiX compilation:
 
 ~~~
 pwsh ./packaging/Generate-Variables.ps1 `
@@ -39,18 +31,18 @@ pwsh ./packaging/Generate-Variables.ps1 `
 
 The generator must:
 
-1. parse and validate the YAML schema;
-2. reject missing values, unknown required fields and invalid paths;
-3. XML-escape generated values;
-4. write only to 'packaging/generated/';
-5. produce stable output for identical YAML and inputs;
-6. fail before 'dotnet build' if validation fails.
+1. parse and validate the YAML schema
+2. reject missing values, unknown required fields and invalid paths
+3. XML-escape generated values
+4. write only to 'packaging/generated/'
+5. produce stable output for identical YAML and inputs
+6. fail before 'dotnet build' if validation fails
 
 The generated 'Variables.wxi' is a build artifact, not a second source of truth. It must be ignored by Git unless the repository deliberately chooses checked-in generated sources later.
 
 WiX's own preprocessor supports '.wxi' include files and user-defined variables through 'DefineConstants'; it does not provide YAML parsing. The generator is therefore the boundary between YAML configuration and WiX authoring.
 
-### 2. Pin the latest WiX release exactly
+## Pin latest WiX release exactly
 
 Use WiX Toolset **7.0.1**, the current stable release at the time of this ADR. Pin the SDK and every WiX extension to the same exact version:
 
@@ -68,11 +60,9 @@ Use WiX Toolset **7.0.1**, the current stable release at the time of this ADR. P
 </Project>
 ~~~
 
-Add another extension only when an authoring requirement demonstrates that it is needed. Do not use floating versions such as '7.*' in the release build.
-
 WiX v7 requires explicit EULA acceptance even when the project is exempt from the maintenance fee. 'AcceptEula>wix7</AcceptEula>' is the reproducible CI setting. The local equivalent is 'wix eula accept wix7'.
 
-### 3. Make the MSI fixed per-user
+### Fixed per-user MSI
 
 The MSI's package declaration must use:
 
@@ -87,7 +77,7 @@ The MSI's package declaration must use:
     Compressed="yes">
 ~~~
 
-'Scope="perUser"' is the WiX v7 form that sets a limited installation and does not require elevation. Do not use 'perMachine', 'perMachineOrUser' or 'perUserOrMachine': Win Icons is intentionally not an all-users installer.
+'Scope="perUser"' is the WiX v7 form that sets a limited installation and does not require elevation. Do not use 'perMachine', 'perMachineOrUser' or 'perUserOrMachine'.
 
 Install application files below the user's local application data directory:
 
@@ -101,7 +91,7 @@ Use 'ProgramMenuFolder' and 'DesktopFolder' for per-user shortcuts. Every shortc
 
 Do not give the user an installation-directory chooser. A selectable directory would undermine the per-user guarantee and makes upgrade and repair behavior less predictable.
 
-### 4. Use an optional Burn wrapper, not a second installer definition
+### Use an optional Burn wrapper, not a second installer definition
 
 The MSI is the authoritative package. 'Bundle.wxs' only embeds and launches that MSI:
 
@@ -132,22 +122,22 @@ The bundle must not add an operating-system gate or an elevation requirement. It
 
 The MSI remains 'Scope="perUser"'; the Burn wrapper does not turn it into a per-machine installation. WiX v7's configurable-scope feature is not needed because Win Icons has a single intended scope.
 
-### 5. Use explicit/generated components for the per-user payload
+### Explicit/generated components for the per-user payload
 
 Do not use the WiX 'Files' element as the final payload authoring for this fixed per-user MSI. FireGiant documents that 'Files' harvesting in per-user packages generates components that fail ICE validation.
 
 Instead:
 
-- publish the application to a deterministic '.artifacts/publish/win-x64/' directory;
-- run a Windows-only harvest/generation step;
-- emit 'generated/ApplicationFiles.wxs' with stable component IDs and stable GUIDs;
-- exclude symbols, XML documentation, maps, test files, temporary files, backups and build metadata;
-- retain all files required by the unpackaged WinUI 3 application, including Windows App SDK runtime files and required JSON/configuration files;
-- review the generated manifest in CI so an accidental payload change is visible.
+- publish the application to a deterministic '.artifacts/publish/win-x64/' directory
+- run a Windows-only harvest/generation step
+- emit 'generated/ApplicationFiles.wxs' with stable component IDs and stable GUIDs
+- exclude symbols, XML documentation, maps, test files, temporary files, backups and build metadata
+- retain all files required by the unpackaged WinUI 3 application, including Windows App SDK runtime files and required JSON/configuration files
+- review the generated manifest in CI so an accidental payload change is visible
 
-The generated component fragment is an implementation artifact. Its input is the published application directory; its configuration still comes from 'packaging.yml'.
+The generated component fragment is an implementation artifact. Its input is the published application directory. Its configuration comes from 'packaging.yml'.
 
-### 6. Adopt this packaging tree
+### Packaging tree
 
 ~~~
 packaging/
@@ -176,18 +166,16 @@ packaging/
 
 Do not put published binaries, '.msi', '.exe', '.wixobj', '.wixpdb', 'bin/', 'obj/' or generated intermediate files under source-controlled 'packaging/assets/'.
 
-### 7. Define the asset policy
+### Asset policy
 
 'packaging/assets/' contains only stable installer-facing design assets:
 
-- 'WinIcons.ico': the application icon. It should be a genuine multi-resolution Windows ICO containing at least 16, 20, 24, 32, 48, 64, 128 and 256 px frames where the source artwork supports them. Use it for the MSI 'Icon' table, Start Menu shortcut and desktop shortcut. Keep the ICO's identifier short and extension-matched, for example 'WinIcons.ico'.
-- 'WinIcons-logo.png': the WixStdBA theme logo. Use a transparent PNG sized for the selected theme; do not reuse the ICO as a stretched banner.
-- 'WinIcons-side-logo.png': optional sidebar artwork for a large WixStdBA theme. Omit it when using a small theme.
+- 'WinIcons.ico': the application icon. It should be a genuine multi-resolution Windows ICO containing at least 16, 20, 24, 32, 48, 64, 128 and 256 px frames. Use it for the MSI 'Icon' table, Start Menu shortcut and desktop shortcut. Keep the ICO's identifier short and extension-matched, for example 'WinIcons.ico'.
+- 'WinIcons-logo.png': the WixStdBA theme logo. Use a transparent PNG sized for the selected theme. Do not reuse the ICO as a stretched banner.
+- 'WinIcons-side-logo.png': sidebar artwork for a large WixStdBA theme.
 - 'license.rtf': only when using an RTF-license WixStdBA theme. Otherwise use 'LicenseUrl' and keep the repository's plain-text MIT 'LICENSE' included in the installed application or release source archive.
 
-Do not add screenshots, arbitrary font files, Windows system icons, third-party artwork or runtime binaries to this directory. Installer branding must be owned by the project or have a clearly compatible redistribution license.
-
-### 8. Use WiX's supported customization points
+### WiX's supported customization points
 
 | Concern | WiX customization point | Decision |
 | --- | --- | --- |
@@ -202,7 +190,7 @@ Do not add screenshots, arbitrary font files, Windows system icons, third-party 
 
 Prefer WixStdBA theme attributes and localization over replacing the bootstrapper with custom code.
 
-### 9. Select the WiX v7 EULA option in the build
+### Select the WiX v7 EULA option in the build
 
 WiX v7 requires an explicit EULA acceptance before it will build. This must be selected in the WiX project itself so local builds and CI use the same setting:
 
@@ -222,16 +210,13 @@ If CI invokes WiX directly instead of through MSBuild, pass the equivalent optio
 wix build -acceptEula wix7 ...
 ~~~
 
-This is the required WiX configuration for Win Icons' current free, open-source use. It records acceptance of the WiX v7 EULA; it does not alter the MSI's per-user scope or charge the person installing Win Icons. The build must fail if this setting is removed or changed.
-
 ## Consequences
 
-- Product metadata and release paths cannot silently drift between MSI, bundle and CI because YAML owns them.
-- CI requires PowerShell and a Windows validation runner for publish-output harvesting and ICE validation.
-- A fixed per-user MSI avoids UAC and writes only to user-owned locations, but it is not appropriate for machine-wide deployment.
-- Generated component authoring is more deliberate than a wildcard 'Files' element, but it is the supported route for a fixed per-user package.
-- WiXStdBA gives a conventional customizable setup experience without maintaining custom bootstrapper code.
-- A future switch to dual-scope installation would require a new ADR and a review of 'Package/@Scope', Burn planning, directory selection, component rules and upgrade behavior.
+- Product metadata and release paths cannot silently drift between MSI, bundle and CI because YAML owns them
+- CI requires PowerShell and a Windows validation runner for publish-output harvesting and ICE validation
+- A fixed per-user MSI avoids UAC and writes only to user-owned locations
+- Generated component authoring is more deliberate than a wildcard 'Files' element but it is the supported route for a fixed per-user package
+- WiXStdBA gives a conventional customizable setup experience without maintaining custom bootstrapper code
 
 ## References
 
