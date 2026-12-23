@@ -222,6 +222,15 @@ wix build -acceptEula wix7 ...
 
 References: [WiX preprocessor](https://docs.firegiant.com/wix/tools/preprocessor/), [localization String schema](https://docs.firegiant.com/wix/schema/wxl/string/), [Burn Condition schema](https://docs.firegiant.com/wix/schema/bal/condition/), [Component schema](https://docs.firegiant.com/wix/schema/wxs/component/).
 
+### Published-resource integrity and installed-app smoke test
+
+Unpackaged WinUI builds can omit the app's PRI when publishing ([WindowsAppSDK issue #6720](https://github.com/microsoft/WindowsAppSDK/issues/6720)). A successful app build or MSI build does not prove the installed app launches. Win Icons v0.9.3 reproduced this: its MSI file table omitted PRI/XBF files, and the installed application crashed in Microsoft.UI.Xaml.dll with 0xc000027b.
+
+- Preserve the build-generated PRI, XBF and runtime XAML resources in the publish directory at their original relative paths. The Desktop project enforces this after Publish.
+- Fail packaging if the application's own WinIcons.pri or resources.pri is missing.
+- On the Windows release runner, install the exact generated MSI silently, validate the installed resource index and runtimeconfig, launch its installed executable, wait for a real Win Icons window and confirm the process remains alive; uninstall afterward.
+- Only create the release after the installed-app smoke test passes. Do not use a screenshot of the development build as evidence that a released MSI works.
+
 ## Consequences
 
 - Product metadata and release paths cannot silently drift between MSI, bundle and CI because YAML owns them

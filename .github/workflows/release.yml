@@ -135,6 +135,59 @@ jobs:
 
           Get-ChildItem $dist -File | ForEach-Object { Write-Host $_.Name }
 
+      - name: Install required Windows App Runtime
+        run: |
+          $runtime = Join-Path $env:RUNNER_TEMP 'WindowsAppRuntimeInstall-x64.exe'
+          Invoke-WebRequest 'https://aka.ms/windowsappsdk/2.7/2.7.2/windowsappruntimeinstall-x64.exe' -OutFile $runtime
+          $process = Start-Process -FilePath $runtime -ArgumentList '--quiet' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Windows App Runtime installation failed: $($process.ExitCode)" }
+
+      - name: Smoke test actual MSI installation
+        run: |
+          $msi = (Resolve-Path ("dist/WinIcons-{0}.msi" -f $env:GITHUB_REF_NAME)).Path
+          $installLog = Join-Path $env:RUNNER_TEMP 'win-icons-install.log'
+          $appDir = Join-Path $env:LOCALAPPDATA 'Win Icons'
+          $exe = Join-Path $appDir 'WinIcons.exe'
+          $installed = $false
+          $process = $null
+          try {
+            $setup = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart /L*v `"$installLog`"" -Wait -PassThru
+            if ($setup.ExitCode -ne 0) {
+              Get-Content $installLog -Tail 80 -ErrorAction SilentlyContinue
+              throw "MSI install failed: $($setup.ExitCode)"
+            }
+            $installed = $true
+            if (!(Test-Path -LiteralPath $exe)) { throw "Installed exe missing: $exe" }
+            if (!(Test-Path (Join-Path $appDir 'WinIcons.pri')) -and !(Test-Path (Join-Path $appDir 'resources.pri'))) {
+              throw "Installed MSI omitted application PRI."
+            }
+            & scripts/Verify-RuntimeConfig.ps1 -Path (Join-Path $appDir 'WinIcons.runtimeconfig.json')
+            $process = Start-Process -FilePath $exe -WorkingDirectory $appDir -PassThru
+            $deadline = [DateTime]::UtcNow.AddSeconds(60)
+            do {
+              Start-Sleep -Milliseconds 250
+              $process.Refresh()
+              if ($process.HasExited) { throw "Installed Win Icons exited early: $($process.ExitCode)" }
+              if ($process.MainWindowHandle -ne [IntPtr]::Zero -and $process.MainWindowTitle -ceq 'Win Icons') { break }
+            } until ([DateTime]::UtcNow -ge $deadline)
+            if ($process.MainWindowHandle -eq [IntPtr]::Zero -or $process.MainWindowTitle -cne 'Win Icons') {
+              throw 'Installed Win Icons did not create its main window.'
+            }
+            Start-Sleep -Seconds 5
+            $process.Refresh()
+            if ($process.HasExited) { throw "Installed Win Icons crashed after launch: $($process.ExitCode)" }
+            Write-Host 'Installed MSI launched successfully and remained running.'
+          } finally {
+            if ($process -and !$process.HasExited) {
+              [void]$process.CloseMainWindow()
+              if (!$process.WaitForExit(5000)) { $process.Kill(); $process.WaitForExit() }
+            }
+            if ($installed) {
+              $uninstall = Start-Process msiexec.exe -ArgumentList "/x `"$msi`" /qn /norestart" -Wait -PassThru
+              if ($uninstall.ExitCode -ne 0) { throw "MSI uninstall failed: $($uninstall.ExitCode)" }
+            }
+          }
+
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}

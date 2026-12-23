@@ -28,4 +28,19 @@
     <Content Include="../../licenses/*.txt" Link="licenses/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
 
   </ItemGroup>
+  <!-- WindowsAppSDK#6720: unpackaged MRT/WinUI resources are generated in
+       build output but can be omitted from Publish. Preserve their relative
+       layout, including compiled XAML and the app's resource index. -->
+  <Target Name="CopyUnpackagedWinUiResources" AfterTargets="Publish" Condition="'$(UseWinUI)' == 'true' and '$(WindowsPackageType)' == 'None'">
+    <Error Condition="!Exists('$(TargetDir)WinIcons.pri') and !Exists('$(TargetDir)resources.pri')"
+           Text="WinUI build output has no application PRI; refusing to publish an unusable app." />
+    <ItemGroup>
+      <_WinUiPublishedResource Include="$(TargetDir)**\*.pri;$(TargetDir)**\*.xbf;$(TargetDir)**\*.xaml" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_WinUiPublishedResource)"
+          DestinationFiles="@(_WinUiPublishedResource->'$(PublishDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Error Condition="!Exists('$(PublishDir)WinIcons.pri') and !Exists('$(PublishDir)resources.pri')"
+           Text="Published Win Icons application PRI is missing." />
+  </Target>
 </Project>

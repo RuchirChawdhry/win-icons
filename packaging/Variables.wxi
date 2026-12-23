@@ -4,7 +4,7 @@
     <?define ProductId = "WinIcons" ?>
   <?endif ?>
   <?ifndef ProductVersion ?>
-    <?define ProductVersion = "0.9.3" ?>
+    <?define ProductVersion = "0.9.4" ?>
   <?endif ?>
   <?ifndef ProjectRoot ?>
     <?define ProjectRoot = ".." ?>

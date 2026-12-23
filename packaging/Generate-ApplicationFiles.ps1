@@ -12,6 +12,12 @@ if (-not (Test-Path -LiteralPath (Join-Path $root 'WinIcons.exe') -PathType Leaf
     throw "Missing WinIcons.exe in published application: $root"
 }
 
+# Framework-dependent WinUI apps still need their own resource index.
+if (-not (Test-Path -LiteralPath (Join-Path $root 'WinIcons.pri') -PathType Leaf) -and
+    -not (Test-Path -LiteralPath (Join-Path $root 'resources.pri') -PathType Leaf)) {
+    throw "Published payload lacks the app's PRI: $root"
+}
+
 $namespace = 'http://wixtoolset.org/schemas/v4/wxs'
 $registryKey = 'Software\RuchirChawdhry\WinIcons\Installer'
 $doc = [System.Xml.XmlDocument]::new()
