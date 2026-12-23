@@ -69,6 +69,19 @@ jobs:
         id: test
         run: task test
 
+      - name: Install required Windows App Runtime
+        id: install_required_windows_app_runtime
+        run: |
+          $runtime = Join-Path $env:RUNNER_TEMP 'WindowsAppRuntimeInstall-x64.exe'
+          Invoke-WebRequest 'https://aka.ms/windowsappsdk/2.7/2.7.2/windowsappruntimeinstall-x64.exe' -OutFile $runtime
+          $process = Start-Process -FilePath $runtime -ArgumentList '--quiet' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Windows App Runtime installation failed: $($process.ExitCode)" }
+
+      - name: Exercise Settings twice through UI Automation
+        id: settings_smoke
+        timeout-minutes: 3
+        run: task smoke
+
       - name: Upload test evidence
         id: upload_test_evidence
         if: always()

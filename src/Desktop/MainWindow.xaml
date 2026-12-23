@@ -114,11 +114,11 @@
                         <StackPanel Padding="22" Spacing="16">
                             <Grid>
                                 <TextBlock Text="Settings" Style="{ThemeResource TitleTextBlockStyle}" AutomationProperties.AutomationId="SettingsHeading"/>
-                                <Button HorizontalAlignment="Right" Style="{StaticResource Square}" Click="Settings" AutomationProperties.Name="Close settings">
+                                <Button HorizontalAlignment="Right" Style="{StaticResource Square}" Click="Settings" AutomationProperties.Name="Close settings" AutomationProperties.AutomationId="CloseSettings">
                                     <FontIcon Glyph="&#xE711;" FontSize="14"/>
                                 </Button>
                             </Grid>
-                            <ToggleSwitch x:Name="ThemeSwitch" Header="Appearance" OnContent="Light" OffContent="Dark"/>
+                            <ToggleSwitch x:Name="ThemeSwitch" AutomationProperties.AutomationId="ThemeSwitch" Header="Appearance" OnContent="Light" OffContent="Dark"/>
                             <ComboBox x:Name="PixelSize" Header="PNG and JPG dimensions" HorizontalAlignment="Stretch"/>
                             <ToggleSwitch x:Name="Ink" Header="Glyph ink for transparent PNG and ICO" OnContent="White" OffContent="Black"/>
                             <TextBlock Text="Resource folders" Style="{ThemeResource SubtitleTextBlockStyle}"/>
