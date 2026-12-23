@@ -8,6 +8,10 @@ The MSI project is `WinIcons.wixproj`. The project also builds `Bundle.wxs` when
 
 The release workflow supplies `ProductVersion`, `SourceDir`, and `MsiPath` and builds both outputs with WiX Toolset 7.0.1.
 
+## Packaging configuration
+
+[`variables.yml`](variables.yml) is the source of truth for packaging defaults. The WiX project runs [`Generate-Variables.ps1`](Generate-Variables.ps1) before every build and regenerates [`Variables.wxi`](Variables.wxi), so the generated WiX preprocessor definitions should not be edited directly. Release-specific values supplied as MSBuild properties continue to override the YAML defaults.
+
 ## Silent commands
 
 ```powershell

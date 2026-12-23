@@ -17,6 +17,10 @@
     <DefineConstants>ProductVersion=$(ProductVersion);ProjectRoot=$(ProjectRoot);SourceDir=$(SourceDir);LicenseFile=$(LicenseFile);MsiPath=$(MsiPath)</DefineConstants>
   </PropertyGroup>
 
+  <Target Name="GeneratePackagingVariables" BeforeTargets="Build">
+    <Exec Command="pwsh -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\Generate-Variables.ps1&quot; -ConfigPath &quot;$(MSBuildProjectDirectory)\variables.yml&quot; -OutputPath &quot;$(MSBuildProjectDirectory)\Variables.wxi&quot;" />
+  </Target>
+
   <ItemGroup>
     <PackageReference Include="WixToolset.BootstrapperApplications.wixext" />
     <PackageReference Include="WixToolset.Netfx.wixext" />
@@ -28,6 +32,6 @@
     <Compile Remove="Bundle.wxs" Condition="'$(BuildBundle)' != 'true'" />
     <Compile Remove="Prerequisites.wxs" Condition="'$(BuildBundle)' != 'true'" />
     <Compile Remove="WinIcons.wxs;Directories.wxs;Shortcuts.wxs" Condition="'$(BuildBundle)' == 'true'" />
-    <Content Include="Variables.wxi" />
+    <Content Include="Generate-Variables.ps1;variables.yml;Variables.wxi" />
   </ItemGroup>
 </Project>
