@@ -56,6 +56,42 @@ public sealed partial class MainWindow : Window
             control.IsEnabled = enabled;
     }
 
+    private bool settingsCreated;
+    private string diagnosticsText = "";
+
+    private void EnsureSettings()
+    {
+        if (settingsCreated) return;
+        Root.FindName("SettingsContent");
+        ThemeSwitch.IsOn = preferences.Light;
+        ThemeSwitch.Toggled += (_, _) => { preferences.Light = ThemeSwitch.IsOn; ApplyTheme(); Persist(); };
+        Ink.IsOn = preferences.WhiteInk;
+        Ink.Toggled += (_, _) => { preferences.WhiteInk = Ink.IsOn; Persist(); };
+        PixelSize.ItemsSource = Sizes.Select(s => $"{s} × {s} px").ToArray();
+        PixelSize.SelectedIndex = Array.IndexOf(Sizes, preferences.Size);
+        PixelSize.SelectionChanged += (_, _) =>
+        {
+            if (PixelSize.SelectedIndex < 0) return;
+            preferences.Size = Sizes[PixelSize.SelectedIndex];
+            Persist();
+        };
+        Folders.ItemsSource = preferences.Folders;
+        Diagnostics.Text = diagnosticsText;
+        settingsCreated = true;
+    }
+
+    private void ToggleTheme()
+    {
+        if (settingsCreated)
+        {
+            ThemeSwitch.IsOn = !ThemeSwitch.IsOn;
+            return;
+        }
+        preferences.Light = !preferences.Light;
+        ApplyTheme();
+        Persist();
+    }
+
     private void ConfigureLibrary()
     {
         favorites = new(preferences.Favorites ?? [], StringComparer.Ordinal);
@@ -77,20 +113,7 @@ public sealed partial class MainWindow : Window
             Search();
         };
         Tiles.SelectionChanged += (_, _) => UpdateSelection();
-        ThemeSwitch.IsOn = preferences.Light;
-        ThemeSwitch.Toggled += (_, _) => { preferences.Light = ThemeSwitch.IsOn; ApplyTheme(); Persist(); };
-        Ink.IsOn = preferences.WhiteInk;
-        Ink.Toggled += (_, _) => { preferences.WhiteInk = Ink.IsOn; Persist(); };
-        PixelSize.ItemsSource = Sizes.Select(s => $"{s} × {s} px").ToArray();
         if (!Sizes.Contains(preferences.Size)) preferences.Size = 256;
-        PixelSize.SelectedIndex = Array.IndexOf(Sizes, preferences.Size);
-        PixelSize.SelectionChanged += (_, _) =>
-        {
-            if (PixelSize.SelectedIndex < 0) return;
-            preferences.Size = Sizes[PixelSize.SelectedIndex];
-            Persist();
-        };
-        Folders.ItemsSource = preferences.Folders;
         ApplyTheme();
         Sidebar.IsPaneOpen = preferences.Wide;
         RegisterKeys();
@@ -215,7 +238,8 @@ public sealed partial class MainWindow : Window
         if (done && sourceId != null && !filtered.Any(g => g.Source.Id == sourceId)) sourceId = null;
         indexStatus = $"{(done ? "Ready" : "Indexing…")}   ·   {catalog.Length:N0} sources   ·   {snapshot.Checked:N0} files";
         if (snapshot.Skipped > 0) indexStatus += $"   ·   {snapshot.Skipped:N0} skipped";
-        Diagnostics.Text = $"{indexStatus}\n{(snapshot.FromDisk ? "Loaded from SQLite" : done ? "Saved to SQLite" : "Scanning sources")}\n{snapshot.LastError}";
+        diagnosticsText = $"{indexStatus}\n{(snapshot.FromDisk ? "Loaded from SQLite" : done ? "Saved to SQLite" : "Scanning sources")}\n{snapshot.LastError}";
+        if (settingsCreated) Diagnostics.Text = diagnosticsText;
         StatusLine();
         UpdateSources();
         Search(preserve: true);

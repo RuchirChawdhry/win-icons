@@ -28,7 +28,7 @@ public sealed partial class MainWindow
             ["> Rebuild index"] = Rebuild,
             ["> Settings"] = ChangeSettings,
             ["> Toggle sidebar"] = ChangeSidebar,
-            ["> Toggle theme"] = () => ThemeSwitch.IsOn = !ThemeSwitch.IsOn,
+            ["> Toggle theme"] = ToggleTheme,
             ["> Copy reference"] = () => Copy(true),
             ["> Export PNG"] = () => Export("png"),
             ["> Export JPG"] = () => Export("jpg"),
@@ -254,7 +254,7 @@ public sealed partial class MainWindow
         try { LocalData.SaveFolders(paths); }
         catch (Exception e) { Warn("Could not save folders", e); return; }
         preferences.Folders = paths;
-        Folders.ItemsSource = paths;
+        if (settingsCreated) Folders.ItemsSource = paths;
         Status.Text = "Folder changes saved. Rebuild the index (F5) to apply them.";
     }
 
@@ -274,7 +274,11 @@ public sealed partial class MainWindow
         }
     }
 
-    private void ChangeSettings() => SettingsView.IsPaneOpen = !SettingsView.IsPaneOpen;
+    private void ChangeSettings()
+    {
+        EnsureSettings();
+        SettingsView.IsPaneOpen = !SettingsView.IsPaneOpen;
+    }
 
     private void ApplyLaunchTask()
     {
