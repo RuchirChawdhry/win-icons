@@ -105,9 +105,9 @@ jobs:
           Copy-Item -LiteralPath $exe -Destination (Join-Path $dist "WinIcons-$env:GITHUB_REF_NAME.exe") -Force
 
           $msi = Join-Path $dist "WinIcons-$env:GITHUB_REF_NAME.msi"
-          & wix build -arch x64 `
-            "-dProductVersion=$env:RELEASE_VERSION" `
-            "-dSourceDir=$publish" `
+          & wix build -acceptEula wix7 -arch x64 `
+            -d "ProductVersion=$env:RELEASE_VERSION" `
+            -d "SourceDir=$publish" `
             -o $msi `
             (Join-Path $env:GITHUB_WORKSPACE 'packaging/WinIcons.wxs')
           if ($LASTEXITCODE -ne 0) { throw "MSI creation failed with exit code $LASTEXITCODE." }
