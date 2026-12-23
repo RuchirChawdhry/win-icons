@@ -1,5 +1,8 @@
 version: '3'
 tasks:
+  validate:
+    desc: Validate workflows, XML and packaging without building
+    cmds: ['pwsh -NoProfile -File scripts/validate.ps1']
   doctor:
     cmds: ['pwsh -NoProfile -File scripts/desktop.ps1 doctor']
   restore:

@@ -85,3 +85,17 @@ The tag must match the version in the tagged commit. After validation, GitHub pu
 Keep the three generated NuGet lockfiles after a successful initial restore. Subsequent restores use locked mode. The runner uses fixed slots in `.artifacts`. The smoke scenario opens Settings through UI Automation. See the [Windows validation checklist](docs/checkpoints/0001-win-icons.md) and [design decisions and source credits](docs/adr/0001-catalog.md).
 
 [MIT license](LICENSE) · [Third-party notices](licenses)
+
+
+### Pre-commit checks
+
+Install Lefthook and actionlint once per workstation. In a Windows checkout with PowerShell 7 and Scoop, run
+
+```powershell
+scoop install lefthook actionlint
+lefthook install
+```
+
+Run `lefthook install` once per clone. The hook checks the Git index, including partially staged files. Use `task validate` to check tracked working files. Neither command builds the app or runs tests. GitHub Actions repeats validation on checkout and uses actionlint v1.7.9 via Go if the binary is absent.
+
+For PRI277 or WINICO001, check the reported resource path and any linked destinations. Use `Content Update` for SDK-discovered images. After editing packaging defaults, run `pwsh -File packaging/Generate-Variables.ps1` and stage both files.
