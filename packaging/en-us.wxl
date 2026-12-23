@@ -1,11 +1,11 @@
 <WixLocalization
     xmlns="http://wixtoolset.org/schemas/v4/wxl"
     Culture="en-us">
-  <String Id="ProductName">Win Icons</String>
-  <String Id="Manufacturer">Ruchir Chawdhry</String>
-  <String Id="ProductDescription">A Windows 11 icon and glyph catalog for fonts, DLLs, MUI files, and icon resources.</String>
-  <String Id="DowngradeErrorMessage">A newer version of Win Icons is already installed.</String>
-  <String Id="LaunchApplication">Launch Win Icons</String>
-  <String Id="Copyright">Copyright (c) 2026 Ruchir Chawdhry</String>
-  <String Id="DotNetDesktopRuntimeMessage">Win Icons requires the .NET 10 Desktop Runtime for x64.</String>
+  <String Id="ProductName" Value="Win Icons" />
+  <String Id="Manufacturer" Value="Ruchir Chawdhry" />
+  <String Id="ProductDescription" Value="A Windows 11 icon and glyph catalog for fonts, DLLs, MUI files, and icon resources." />
+  <String Id="DowngradeErrorMessage" Value="A newer version of Win Icons is already installed." />
+  <String Id="LaunchApplication" Value="Launch Win Icons" />
+  <String Id="Copyright" Value="Copyright (c) 2026 Ruchir Chawdhry" />
+  <String Id="DotNetDesktopRuntimeMessage" Value="Win Icons requires the .NET 10 Desktop Runtime for x64." />
 </WixLocalization>

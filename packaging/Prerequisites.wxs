@@ -11,9 +11,7 @@
         MajorVersion="10"
         Variable="DotNetDesktopRuntime10" />
 
-    <bal:Condition
-        Message="$(loc.DotNetDesktopRuntimeMessage)">
-      WixBundleInstalled OR DotNetDesktopRuntime10
-    </bal:Condition>
+    <bal:Condition Condition="WixBundleInstalled OR DotNetDesktopRuntime10"
+                   Message="!(loc.DotNetDesktopRuntimeMessage)" />
   </Fragment>
 </Wix>

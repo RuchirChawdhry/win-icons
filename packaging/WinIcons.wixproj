@@ -18,8 +18,9 @@
     <DefineConstants>ProductVersion=$(ProductVersion);ProjectRoot=$(ProjectRoot);SourceDir=$(SourceDir);LicenseFile=$(LicenseFile);MsiPath=$(MsiPath)</DefineConstants>
   </PropertyGroup>
 
-  <Target Name="GeneratePackagingVariables" BeforeTargets="Build">
+  <Target Name="GeneratePackagingVariables" BeforeTargets="CoreCompile">
     <Exec Command="pwsh -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\Generate-Variables.ps1&quot; -ConfigPath &quot;$(MSBuildProjectDirectory)\variables.yml&quot; -OutputPath &quot;$(MSBuildProjectDirectory)\Variables.wxi&quot;" />
+    <Exec Condition="'$(BuildBundle)' != 'true'" Command="pwsh -NoLogo -NoProfile -NonInteractive -File &quot;$(MSBuildProjectDirectory)\Generate-ApplicationFiles.ps1&quot; -SourceDir &quot;$(SourceDir)&quot; -OutputPath &quot;$(IntermediateOutputPath)ApplicationFiles.wxs&quot;" />
   </Target>
 
   <ItemGroup>
@@ -30,9 +31,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="$(IntermediateOutputPath)ApplicationFiles.wxs" Condition="'$(BuildBundle)' != 'true'" />
     <Compile Remove="Bundle.wxs" Condition="'$(BuildBundle)' != 'true'" />
     <Compile Remove="Prerequisites.wxs" Condition="'$(BuildBundle)' != 'true'" />
     <Compile Remove="WinIcons.wxs;Directories.wxs;Shortcuts.wxs" Condition="'$(BuildBundle)' == 'true'" />
-    <Content Include="Generate-Variables.ps1;variables.yml;Variables.wxi" />
+    <Content Include="Generate-Variables.ps1;Generate-ApplicationFiles.ps1;variables.yml;Variables.wxi" />
   </ItemGroup>
 </Project>

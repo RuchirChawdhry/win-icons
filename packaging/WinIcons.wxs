@@ -4,8 +4,8 @@
 
   <Package
       Id="$(var.ProductId)"
-      Name="$(loc.ProductName)"
-      Manufacturer="$(loc.Manufacturer)"
+      Name="!(loc.ProductName)"
+      Manufacturer="!(loc.Manufacturer)"
       Version="$(var.ProductVersion)"
       UpgradeCode="$(var.MsiUpgradeCode)"
       Scope="perUser"
@@ -13,12 +13,12 @@
       Compressed="yes">
 
     <SummaryInformation
-        Description="$(loc.ProductDescription)"
+        Description="!(loc.ProductDescription)"
         Keywords="icons,fonts,windows,winui"
-        Manufacturer="$(loc.Manufacturer)" />
+        Manufacturer="!(loc.Manufacturer)" />
 
     <MajorUpgrade
-        DowngradeErrorMessage="$(loc.DowngradeErrorMessage)"
+        DowngradeErrorMessage="!(loc.DowngradeErrorMessage)"
         AllowSameVersionUpgrades="no" />
 
     <MediaTemplate
@@ -31,31 +31,26 @@
 
     <Property
         Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT"
-        Value="$(loc.LaunchApplication)" />
+        Value="!(loc.LaunchApplication)" />
     <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
     <Property Id="WixShellExecTarget" Value="[INSTALLFOLDER]WinIcons.exe" />
 
     <Feature
         Id="MainFeature"
-        Title="$(loc.ProductName)"
+        Title="!(loc.ProductName)"
         Level="1">
-      <Files Include="$(var.SourceDir)\**" Directory="INSTALLFOLDER">
-        <Exclude Files="$(var.SourceDir)\**\*.pdb" />
-        <Exclude Files="$(var.SourceDir)\**\*.xml" />
-        <Exclude Files="$(var.SourceDir)\**\*.map" />
-        <Exclude Files="$(var.SourceDir)\**\*.dbg" />
-        <Exclude Files="$(var.SourceDir)\**\*.tmp" />
-        <Exclude Files="$(var.SourceDir)\**\*.bak" />
-      </Files>
+      <ComponentGroupRef Id="ApplicationFiles" />
 
       <Component
           Id="LicenseComponent"
           Directory="INSTALLFOLDER"
-          Guid="*">
+          Guid="BE825A28-9D97-43B2-84B4-F41C5D626D9C">
         <File
             Id="LicenseFile"
             Name="LICENSE.txt"
-            Source="$(var.LicenseFile)" />
+            Source="$(var.LicenseFile)" KeyPath="no" />
+        <RegistryValue Root="HKCU" Key="Software\RuchirChawdhry\WinIcons\Installer"
+                       Name="License" Type="integer" Value="1" KeyPath="yes" />
       </Component>
 
       <ComponentGroupRef Id="ShortcutComponents" />

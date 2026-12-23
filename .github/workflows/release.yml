@@ -24,6 +24,11 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
       - name: Set up Task
         uses: RuchirChawdhry/ci-workflows/actions/setup-task@130df7c5f4e8a288e5dc18f950beee09ee82aa1e # central-ci
         with:
@@ -51,10 +56,13 @@ jobs:
           Write-Host "Repository version $repositoryVersion matches $env:GITHUB_REF_NAME."
 
       - name: Restore
-        run: task restore
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          task restore
 
       - name: Build release
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           dotnet build tests/Core.Tests/Core.Tests.csproj -c Release --no-restore '-p:DesktopRunner=true'
           $desktopProps = @(
             '-p:DesktopRunner=true'
@@ -63,8 +71,12 @@ jobs:
           )
           dotnet build src/Desktop/Desktop.csproj -c Release --no-restore --no-dependencies @desktopProps
 
+      - name: Test release
+        run: dotnet test --project tests/Core.Tests/Core.Tests.csproj --configuration Release --no-build --no-restore --minimum-expected-tests 2 --results-directory .artifacts/results
+
       - name: Publish application
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           $desktopProps = @(
             '-p:DesktopRunner=true'
             '-p:TargetPlatformVersion=10.0.26100.0'
@@ -78,6 +90,7 @@ jobs:
 
       - name: Assemble release assets
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           $tag = $env:GITHUB_REF_NAME
           $publish = Join-Path $env:GITHUB_WORKSPACE '.artifacts/publish/Desktop/release_win-x64'
           $exe = Join-Path $publish 'WinIcons.exe'
@@ -94,6 +107,7 @@ jobs:
           )
 
           dotnet build packaging/WinIcons.wixproj -c Release --no-restore @packagingProperties
+          if ($LASTEXITCODE -ne 0) { throw "WiX MSI build failed ($LASTEXITCODE)." }
           $builtMsi = Get-ChildItem $packagingOutput -Filter 'WinIcons.msi' -File -Recurse | Select-Object -First 1
           if (-not $builtMsi) { throw "WiX MSI output not found under '$packagingOutput'." }
           $msi = Join-Path $dist "WinIcons-$tag.msi"
@@ -104,6 +118,7 @@ jobs:
             "-p:MsiPath=$msi"
           )
           dotnet build packaging/WinIcons.wixproj -c Release --no-restore @bundleProperties
+          if ($LASTEXITCODE -ne 0) { throw "WiX bundle build failed ($LASTEXITCODE)." }
           $builtBundle = Get-ChildItem $packagingOutput -Filter 'WinIcons.exe' -File -Recurse | Select-Object -First 1
           if (-not $builtBundle) { throw "WiX bundle output not found under '$packagingOutput'." }
           Copy-Item $builtBundle.FullName (Join-Path $dist "WinIcons-$tag.exe")

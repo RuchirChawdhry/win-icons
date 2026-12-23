@@ -210,6 +210,18 @@ If CI invokes WiX directly instead of through MSBuild, pass the equivalent optio
 wix build -acceptEula wix7 ...
 ~~~
 
+
+### WiX 7 source and localization syntax (release validation)
+
+- Every generated `.wxi` must have a single `<Include xmlns="http://wixtoolset.org/schemas/v4/wxs">` root; put preprocessor processing instructions inside it. An include containing only processing instructions causes `WIX0104`, even when the calling `.wxs` has a valid `<Wix>` root.
+- Localization strings use `<String Id="ProductName" Value="Win Icons" />`, never inner text (`WIX0400`). Reference them as `!(loc.ProductName)`.
+- Burn conditions use `<bal:Condition Condition="..." Message="..." />`, never inner text.
+- Run the YAML generator before `CoreCompile`, not before the outer `Build` target. Keep the generated include and checked-in mirror identical.
+- Generate the application payload fragment in the WiX intermediate output before compiling MSI (not the Burn bundle). Every file component has an explicit stable GUID derived from its relative path and an HKCU registry key path, and every installed directory has a RemoveFolder entry. Keep ICE validation enabled.
+- The release runner must stop immediately on a nonzero build exit code. A release is verified only after the MSI and Burn EXE have both been produced; never infer success from a successful app publish.
+
+References: [WiX preprocessor](https://docs.firegiant.com/wix/tools/preprocessor/), [localization String schema](https://docs.firegiant.com/wix/schema/wxl/string/), [Burn Condition schema](https://docs.firegiant.com/wix/schema/bal/condition/), [Component schema](https://docs.firegiant.com/wix/schema/wxs/component/).
+
 ## Consequences
 
 - Product metadata and release paths cannot silently drift between MSI, bundle and CI because YAML owns them

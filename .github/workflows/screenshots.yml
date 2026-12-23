@@ -16,23 +16,35 @@ jobs:
     timeout-minutes: 15
     defaults: { run: { shell: pwsh } }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
       - name: Set up Task
         uses: RuchirChawdhry/ci-workflows/actions/setup-task@130df7c5f4e8a288e5dc18f950beee09ee82aa1e # central-ci
         with: { version: '3.55.0' }
       - name: Set up WinApp CLI
         uses: microsoft/setup-WinAppCli@9288bd0729bd3f71e2ed1b9eb247dc91470b824e # v0.3.0
         with: { version: v0.8.0 }
-      - name: Restore and build (self-contained WinUI)
+      - name: Install pinned Windows App Runtime
         run: |
+          $runtime = Join-Path $env:RUNNER_TEMP 'WindowsAppRuntimeInstall-x64.exe'
+          Invoke-WebRequest 'https://aka.ms/windowsappsdk/2.7/2.7.2/windowsappruntimeinstall-x64.exe' -OutFile $runtime
+          $p = Start-Process -FilePath $runtime -ArgumentList '--quiet' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Windows App Runtime install failed: $($p.ExitCode)" }
+          Get-AppxPackage -Name Microsoft.WindowsAppRuntime.2 | Format-Table Name, Version, Architecture
+      - name: Restore and build (framework-dependent WinUI)
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           task restore
           $p = '-p:DesktopRunner=true'
           dotnet build src/Core/Core.csproj -c Debug --no-restore $p
           dotnet build tests/Core.Tests/Core.Tests.csproj -c Debug --no-restore $p
           dotnet build src/Desktop/Desktop.csproj -c Debug --no-restore --no-dependencies $p `
-            '-p:TargetPlatformVersion=10.0.26100.0' '-p:WindowsAppSDKSelfContained=true' `
-            '-p:SelfContained=true' '-p:RuntimeIdentifier=win-x64'
+            '-p:TargetPlatformVersion=10.0.26100.0' `
+            '-p:_GlobalPropertiesToRemoveFromProjectReferences=TargetPlatformVersion'
       - name: Launch Win Icons
         id: app
         run: |
@@ -95,10 +107,10 @@ jobs:
           add-paths: |
             ${{ env.BASELINE_DIR }}/
             ${{ env.SCREENSHOT_DIR }}/
-          commit-message: chore(screenshots): refresh baseline
+          commit-message: 'chore(screenshots): refresh baseline'
           branch: ci/screenshots-baseline
           base: main
-          title: chore(screenshots): refresh Win Icons baseline
+          title: 'chore(screenshots): refresh Win Icons baseline'
           body: |
             Automated baseline refresh from run ${{ github.run_id }}.
             Review ${{ env.SCREENSHOT_DIR }}/diff.png before merging.

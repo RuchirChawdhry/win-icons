@@ -4,14 +4,14 @@
   <?include Variables.wxi ?>
 
   <Bundle
-      Name="$(loc.ProductName)"
+      Name="!(loc.ProductName)"
       Version="$(var.ProductVersion)"
-      Manufacturer="$(loc.Manufacturer)"
+      Manufacturer="!(loc.Manufacturer)"
       UpgradeCode="$(var.BundleUpgradeCode)"
       AboutUrl="$(var.RepositoryUrl)"
       HelpUrl="$(var.IssuesUrl)"
       UpdateUrl="$(var.ReleasesUrl)"
-      Copyright="$(loc.Copyright)"
+      Copyright="!(loc.Copyright)"
       Compressed="yes">
 
     <BootstrapperApplication>
@@ -20,7 +20,8 @@
           LicenseUrl="$(var.LicenseUrl)"
           LaunchTarget="[LocalAppDataFolder]Win Icons\WinIcons.exe"
           LaunchWorkingFolder="[LocalAppDataFolder]Win Icons"
-          ShowVersion="yes" />
+          ShowVersion="yes"
+          SuppressOptionsUI="yes" />
     </BootstrapperApplication>
 
     <netfx:DotNetCoreSearchRef Id="DotNetDesktopRuntime10" />
@@ -28,8 +29,8 @@
     <Chain>
       <MsiPackage
           Id="WinIconsMsi"
-          DisplayName="$(loc.ProductName)"
-          Description="$(loc.ProductDescription)"
+          DisplayName="!(loc.ProductName)"
+          Description="!(loc.ProductDescription)"
           SourceFile="$(var.MsiPath)"
           Compressed="yes"
           Vital="yes" />
