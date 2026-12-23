@@ -7,7 +7,7 @@
     <OutputName>WinIcons</OutputName>
 
     <ProjectRoot>$(MSBuildProjectDirectory)\..</ProjectRoot>
-    <ProductVersion Condition="'$(ProductVersion)' == ''">0.0.0</ProductVersion>
+    <ProductVersion Condition="'$(ProductVersion)' == ''">$(Version)</ProductVersion>
     <SourceDir Condition="'$(SourceDir)' == ''">$(ProjectRoot)\.artifacts\publish\Desktop\release_win-x64</SourceDir>
     <LicenseFile Condition="'$(LicenseFile)' == ''">$(ProjectRoot)\LICENSE</LicenseFile>
     <MsiPath Condition="'$(MsiPath)' == ''">$(ProjectRoot)\.artifacts\bin\WinIcons\release\WinIcons.msi</MsiPath>

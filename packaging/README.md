@@ -12,6 +12,8 @@ The release workflow supplies `ProductVersion`, `SourceDir`, and `MsiPath` and b
 
 [`variables.yml`](variables.yml) is the source of truth for packaging defaults. The WiX project runs [`Generate-Variables.ps1`](Generate-Variables.ps1) before every build and regenerates [`Variables.wxi`](Variables.wxi), so the generated WiX preprocessor definitions should not be edited directly. Release-specific values supplied as MSBuild properties continue to override the YAML defaults.
 
+The application version lives in the `<Version>` property in `Directory.Build.props`. The WiX project defaults `ProductVersion` to it when no property is supplied, and [`scripts/version.ps1`](../scripts/version.ps1) keeps the YAML default and `Variables.wxi` in sync on every bump, so the installer and the assemblies always carry the same number.
+
 ## Silent commands
 
 ```powershell

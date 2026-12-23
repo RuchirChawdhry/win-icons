@@ -16,3 +16,5 @@ tasks:
     cmds: ['pwsh -NoProfile -File scripts/desktop.ps1 release']
   audit:
     cmds: ['pwsh -NoProfile -File scripts/desktop.ps1 audit']
+  version:
+    cmds: ['pwsh -NoProfile -File scripts/version.ps1 {{.CLI_ARGS}}']

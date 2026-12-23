@@ -68,6 +68,8 @@ task smoke
 task run
 ```
 
+Bump the repository version with `pwsh scripts/version.ps1 0.9.4` or `task version -- 0.9.4` before tagging a release. The release workflow rejects a tag that does not match the version.
+
 Keep the three generated NuGet lockfiles after a successful initial restore. Subsequent restores use locked mode. The runner uses fixed slots in `.artifacts`. The smoke scenario opens Settings through UI Automation. See the [Windows validation checklist](docs/checkpoints/0001-win-icons.md) and [design decisions and source credits](docs/adr/0001-catalog.md).
 
 [MIT license](LICENSE) · [Third-party notices](licenses)

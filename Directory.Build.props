@@ -14,5 +14,6 @@
     <RollForward>Disable</RollForward>
     <SelfContained>false</SelfContained>
     <IsPackable>false</IsPackable>
+    <Version>0.9.3</Version>
   </PropertyGroup>
 </Project>
