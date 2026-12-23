@@ -80,6 +80,8 @@ task run
 2. Commit and push the intended changes to main. Any commit message works.
 3. Run `task tag` on that commit. It pushes `vX.Y.Z` to origin and starts the release workflow.
 
+Alternatively, push the current main commit to the `release` branch with `git push origin main:release`. This also works through a branch-only connector. After the build, tests and installed MSI launch check pass, the workflow verifies the main SHA, creates the version tag if absent and publishes in the same run. It never moves an existing tag.
+
 The tag must match the version in the tagged commit. After validation, GitHub publishes the MSI, EXE, source ZIP and SHA-256 checksums with generated release notes. Manual runs validate only. Retry transient failures from Actions without moving the tag.
 
 Keep the three generated NuGet lockfiles after a successful initial restore. Subsequent restores use locked mode. The runner uses fixed slots in `.artifacts`. The smoke scenario opens Settings through UI Automation. See the [Windows validation checklist](docs/checkpoints/0001-win-icons.md) and [design decisions and source credits](docs/adr/0001-catalog.md).

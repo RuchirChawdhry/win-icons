@@ -3,6 +3,7 @@ name: Release
 on:
   workflow_dispatch:
   push:
+    branches: [release]
     tags:
       - 'v*'
 
@@ -66,7 +67,7 @@ jobs:
           $version = $props.Project.PropertyGroup.Version
           if ($version -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') { throw "Invalid release version: $version" }
           $tag = "v$version"
-          if ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF_NAME -cne $tag) {
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -cne $tag) {
             throw "Expected tag $tag for this commit, received $env:GITHUB_REF_NAME."
           }
           "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
@@ -214,7 +215,7 @@ jobs:
             }
           }
 
-      - name: Publish validated assets to the pushed tag
+      - name: Publish validated assets
         id: publish_validated_assets_to_the_pushed_tag
         if: github.event_name == 'push'
         env:
@@ -222,6 +223,19 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $tag = $env:RELEASE_TAG
+          if ($env:GITHUB_REF -eq 'refs/heads/release') {
+            $repo = "repos/$env:GITHUB_REPOSITORY"
+            $main = gh api "$repo/git/ref/heads/main" --jq .object.sha
+            if ($main -cne $env:GITHUB_SHA) { throw 'Release must point at the current main commit.' }
+            $ref = "refs/tags/$tag"
+            $refs = gh api "$repo/git/matching-refs/tags/$tag" | ConvertFrom-Json
+            $existing = ($refs | Where-Object ref -CEQ $ref).object.sha
+            if (!$existing) {
+              gh api --method POST "$repo/git/refs" -f "ref=$ref" -f "sha=$env:GITHUB_SHA"
+            } elseif ($existing -cne $env:GITHUB_SHA) {
+              throw "Refusing to move existing tag $tag."
+            }
+          }
           $assets = (Get-ChildItem (Join-Path $env:GITHUB_WORKSPACE 'dist') -File).FullName
           gh release create $tag @assets `
             --repo $env:GITHUB_REPOSITORY `

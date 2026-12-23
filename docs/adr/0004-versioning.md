@@ -4,7 +4,7 @@ Keep one version number for the whole repository. `Directory.Build.props` owns t
 
 Edit the version directly or use `task version -- patch`, `minor`, `major` or an explicit three-part version. Both WiX targets receive `ProductVersion` from MSBuild's `$(Version)`. The packaging YAML and generated include carry no version.
 
-Push the release commit, then run `task tag` to push a matching lightweight tag to origin. A matching version tag pushed with Git works equally well. Only tag pushes publish releases. The workflow checks the version before building and requires tests and an installed MSI launch check before publishing. Manual runs validate without publishing.
+Push the release commit, then run `task tag` to push a matching lightweight tag to origin. A matching version tag pushed with Git works equally well. Alternatively, push the current main commit to the `release` branch with `git push origin main:release`. This also works through a branch-only connector. After the build, tests and installed MSI launch check pass, the workflow verifies the main SHA, creates the version tag if absent and publishes in the same run. It never moves an existing tag. The workflow checks the version before building and requires tests and an installed MSI launch check before publishing. Manual runs validate without publishing.
 
 ## SDK and application runtime versions
 
