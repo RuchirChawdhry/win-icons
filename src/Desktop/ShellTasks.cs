@@ -16,19 +16,20 @@ internal static class ShellTasks
 
     public static void SetIcon(Window window)
     {
-        try { SetTaskbarIcon(window); }
+        var path = Path.Combine(AppContext.BaseDirectory, "Assets", "Taskbar.ico");
+        window.AppWindow.SetTaskbarIcon(path);
+        try { SetRelaunchProperties(window, path); }
         catch (Exception e) { System.Diagnostics.Debug.WriteLine(e); }
 
         if (ExtractIconExW(Shell, IconIndex, out var icon, 0, 1) != 1 || icon == 0) return;
         window.Closed += (_, _) => DestroyIcon(icon);
-        window.AppWindow.SetIcon(Win32Interop.GetIconIdFromIcon(icon));
+        window.AppWindow.SetTitleBarIcon(Win32Interop.GetIconIdFromIcon(icon));
     }
 
-    // Set the taskbar group's icon independently of the caption and Alt+Tab.
-    private static void SetTaskbarIcon(Window window)
+    // Keep newly pinned shortcuts consistent with the running taskbar button.
+    private static void SetRelaunchProperties(Window window, string path)
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "Assets", "Taskbar.ico");
-        if (!File.Exists(path) || Environment.ProcessPath is not { } executable) return;
+        if (Environment.ProcessPath is not { } executable) return;
 
         var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window);
         var iid = typeof(IPropertyStore).GUID;

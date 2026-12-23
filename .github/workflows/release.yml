@@ -189,6 +189,12 @@ jobs:
               throw "Installed MSI omitted application PRI."
             }
             & scripts/Verify-RuntimeConfig.ps1 -Path (Join-Path $appDir 'WinIcons.runtimeconfig.json')
+            $installedIcon = Join-Path $appDir 'Assets/Taskbar.ico'
+            $sourceIcon = Join-Path $env:GITHUB_WORKSPACE 'src/Desktop/Assets/Taskbar.ico'
+            if (!(Test-Path -LiteralPath $installedIcon -PathType Leaf) -or
+                (Get-FileHash $installedIcon).Hash -ne (Get-FileHash $sourceIcon).Hash) {
+              throw 'Installed MSI omitted or changed Assets/Taskbar.ico.'
+            }
             $process = Start-Process -FilePath $exe -WorkingDirectory $appDir -PassThru
             $deadline = [DateTime]::UtcNow.AddSeconds(60)
             do {
