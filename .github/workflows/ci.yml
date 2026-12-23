@@ -39,7 +39,10 @@ jobs:
         run: |
           dotnet build src/Core/Core.csproj -c Debug --no-restore '-p:DesktopRunner=true'
           dotnet build tests/Core.Tests/Core.Tests.csproj -c Debug --no-restore '-p:DesktopRunner=true'
-          dotnet build src/Desktop/Desktop.csproj -c Debug --no-restore --no-dependencies '-p:DesktopRunner=true' '-p:TargetPlatformVersion=10.0.26100.0'
+          dotnet build src/Desktop/Desktop.csproj -c Debug --no-restore --no-dependencies `
+            '-p:DesktopRunner=true' `
+            '-p:TargetPlatformVersion=10.0.26100.0' `
+            '-p:_GlobalPropertiesToRemoveFromProjectReferences=TargetPlatformVersion'
 
       - name: Test
         run: task test
