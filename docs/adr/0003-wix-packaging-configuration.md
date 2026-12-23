@@ -223,6 +223,7 @@ wix build -acceptEula wix7 ...
 ~~~
 
 This is the required WiX configuration for Win Icons' current free, open-source use. It records acceptance of the WiX v7 EULA; it does not alter the MSI's per-user scope or charge the person installing Win Icons. The build must fail if this setting is removed or changed.
+
 ## Consequences
 
 - Product metadata and release paths cannot silently drift between MSI, bundle and CI because YAML owns them.
