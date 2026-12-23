@@ -16,5 +16,6 @@
     <SelfContained>false</SelfContained>
     <IsPackable>false</IsPackable>
     <Version>0.9.5</Version>
+    <!-- Release retry marker. The retry workflow validates this version against its parent. -->
   </PropertyGroup>
 </Project>

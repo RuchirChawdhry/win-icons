@@ -50,10 +50,14 @@ jobs:
               if ($env:GITHUB_REF_NAME -cne $tag) { throw "Expected tag $tag." }
             } else {
               $subject = git log -1 --format=%s
-              if ($subject -cne "chore(release): $tag") { throw "Expected release commit for $tag." }
+              $retry = $subject -ceq "chore(release): $tag (retry)"
+              if (!$retry -and $subject -cne "chore(release): $tag") { throw "Expected release commit for $tag or $tag (retry)." }
               $previous = [xml]((git show HEAD^:Directory.Build.props) -join "`n")
-              if ([version]$version -le [version]$previous.Project.PropertyGroup.Version) {
+              if (!$retry -and [version]$version -le [version]$previous.Project.PropertyGroup.Version) {
                 throw 'Release version must increase.'
+              }
+              if ($retry -and [version]$version -ne [version]$previous.Project.PropertyGroup.Version) {
+                throw 'A release retry must keep the repository version unchanged.'
               }
             }
           }
