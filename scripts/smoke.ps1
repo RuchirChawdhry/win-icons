@@ -1,8 +1,10 @@
-param([Parameter(Mandatory)][string]$Exe)
+param([Parameter(Mandatory)][string]$Exe, [switch]$Full)
 $ErrorActionPreference = 'Stop'
 # Windows PowerShell carries the desktop UI Automation assemblies.
 if ($PSVersionTable.PSEdition -eq 'Core') {
-    & powershell.exe -NoProfile -NonInteractive -STA -ExecutionPolicy Bypass -File $PSCommandPath -Exe $Exe
+    $options = @()
+    if ($Full) { $options += '-Full' }
+    & powershell.exe -NoProfile -NonInteractive -STA -ExecutionPolicy Bypass -File $PSCommandPath -Exe $Exe @options
     if ($LASTEXITCODE) { throw "Settings smoke failed ($LASTEXITCODE)." }
     return
 }
@@ -45,6 +47,7 @@ try {
         Wait-Control SettingsHeading $false
         Write-Host "Settings cycle $cycle passed."
     }
+    if ($Full) { & "$PSScriptRoot/release-uia.ps1" }
     Start-Sleep -Seconds 5
     Assert-Running
 } catch {
