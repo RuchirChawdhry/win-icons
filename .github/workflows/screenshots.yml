@@ -16,22 +16,29 @@ jobs:
     timeout-minutes: 15
     defaults: { run: { shell: pwsh } }
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out repository
+        id: check_out_repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - name: Validate workflows, XML and packaging
+        id: validate_workflows_xml_and_packaging
         run: pwsh -NoProfile -File scripts/validate.ps1
 
       - name: Set up .NET
+        id: set_up_net
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
       - name: Set up Task
+        id: set_up_task
         uses: RuchirChawdhry/ci-workflows/actions/setup-task@130df7c5f4e8a288e5dc18f950beee09ee82aa1e # central-ci
         with: { version: '3.55.0' }
       - name: Set up WinApp CLI
+        id: set_up_winapp_cli
         uses: microsoft/setup-WinAppCli@9288bd0729bd3f71e2ed1b9eb247dc91470b824e # v0.3.0
         with: { version: v0.8.0 }
       - name: Install pinned Windows App Runtime
+        id: install_pinned_windows_app_runtime
         run: |
           $runtime = Join-Path $env:RUNNER_TEMP 'WindowsAppRuntimeInstall-x64.exe'
           Invoke-WebRequest 'https://aka.ms/windowsappsdk/2.7/2.7.2/windowsappruntimeinstall-x64.exe' -OutFile $runtime
@@ -39,6 +46,7 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "Windows App Runtime install failed: $($p.ExitCode)" }
           Get-AppxPackage -Name Microsoft.WindowsAppRuntime.2 | Format-Table Name, Version, Architecture
       - name: Restore and build (framework-dependent WinUI)
+        id: restore_and_build_framework_dependent_winui
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           task restore
@@ -75,6 +83,7 @@ jobs:
           capture-menus: 'true'
           menu-limit: '20'
       - name: Upload evidence
+        id: upload_evidence
         if: always()
         uses: RuchirChawdhry/ci-workflows/actions/upload-evidence@130df7c5f4e8a288e5dc18f950beee09ee82aa1e # central-ci
         with:
@@ -93,6 +102,7 @@ jobs:
           "diff=$n" >> $env:GITHUB_OUTPUT
           if ($n -gt [int]$env:MAX_DIFF_PIXELS) { "update=true" >> $env:GITHUB_OUTPUT } else { "update=false" >> $env:GITHUB_OUTPUT }
       - name: Refresh baseline
+        id: refresh_baseline
         if: steps.compare.outputs.update == 'true'
         run: |
           New-Item -Type Directory -Force $env:BASELINE_DIR | Out-Null
@@ -113,5 +123,22 @@ jobs:
             Automated baseline refresh from run ${{ github.run_id }}.
             Review ${{ env.SCREENSHOT_DIR }}/diff.png before merging.
       - name: Close Win Icons
+        id: close_win_icons
         if: always() && steps.app.outputs.pid != ''
         run: Stop-Process -Id ([int]${{ steps.app.outputs.pid }}) -ErrorAction SilentlyContinue
+
+      - name: Summarize failure
+        if: failure()
+        shell: pwsh
+        env:
+          STEP_RESULTS: ${{ toJSON(steps) }}
+        run: |
+          $results = $env:STEP_RESULTS | ConvertFrom-Json -AsHashtable
+          foreach ($id in $results.Keys) {
+            if ($results[$id].conclusion -ne 'failure') { continue }
+            $step = $id.Replace('_', ' ')
+            $url = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+            "### $env:GITHUB_WORKFLOW failed during $step" >> $env:GITHUB_STEP_SUMMARY
+            "[$($env:GITHUB_SHA.Substring(0,7)) · Open failed run]($url)" >> $env:GITHUB_STEP_SUMMARY
+            break
+          }

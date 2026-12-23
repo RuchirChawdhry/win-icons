@@ -18,36 +18,45 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Check out repository
+        id: check_out_repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Validate workflows, XML and packaging
+        id: validate_workflows_xml_and_packaging
         run: pwsh -NoProfile -File scripts/validate.ps1
 
       - name: Set up .NET
+        id: set_up_net
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
 
       - name: Set up Task
+        id: set_up_task
         uses: RuchirChawdhry/ci-workflows/actions/setup-task@130df7c5f4e8a288e5dc18f950beee09ee82aa1e # central-ci
         with:
           version: '3.55.0'
 
       - name: Restore
+        id: restore
         run: task restore
 
       - name: Build
+        id: build
         run: task build
 
       - name: Verify desktop runtime configuration
+        id: verify_desktop_runtime_configuration
         run: pwsh -NoProfile -File scripts/Verify-RuntimeConfig.ps1 -Path .artifacts/bin/Desktop/debug_win-x64/WinIcons.runtimeconfig.json
 
       - name: Test
+        id: test
         run: task test
 
       - name: Upload test evidence
+        id: upload_test_evidence
         if: always()
         uses: RuchirChawdhry/ci-workflows/actions/upload-evidence@130df7c5f4e8a288e5dc18f950beee09ee82aa1e # central-ci
         with:
@@ -55,3 +64,19 @@ jobs:
           path: .artifacts/results/
           if-no-files-found: warn
           retention-days: '14'
+
+      - name: Summarize failure
+        if: failure()
+        shell: pwsh
+        env:
+          STEP_RESULTS: ${{ toJSON(steps) }}
+        run: |
+          $results = $env:STEP_RESULTS | ConvertFrom-Json -AsHashtable
+          foreach ($id in $results.Keys) {
+            if ($results[$id].conclusion -ne 'failure') { continue }
+            $step = $id.Replace('_', ' ')
+            $url = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+            "### $env:GITHUB_WORKFLOW failed during $step" >> $env:GITHUB_STEP_SUMMARY
+            "[$($env:GITHUB_SHA.Substring(0,7)) · Open failed run]($url)" >> $env:GITHUB_STEP_SUMMARY
+            break
+          }

@@ -26,7 +26,26 @@ function Publish-Desktop {
 }
 
 function Invoke-DotNet {
-    & dotnet @args
+    if ($env:GITHUB_STEP_SUMMARY) {
+        $diagnostic = $null
+        $resourceError = $false
+        & dotnet @args 2>&1 | ForEach-Object {
+            $line = "$_"
+            if ((!$diagnostic -and $line -match '\berror\b|^Failed ') -or (!$resourceError -and $line -match 'PRI277:')) {
+                $diagnostic = $line
+                $resourceError = $line -match 'PRI277:'
+            }
+            $_
+        }
+        if ($LASTEXITCODE -and $diagnostic) {
+            $hint = switch -Regex ($diagnostic) {
+                'PRI175|PRI277|WINICO001' { 'Check duplicate Content and Link paths for SDK-discovered assets.'; break }
+                'MSB4184' { 'Check that Windows SDK properties stay scoped to Desktop.'; break }
+                default { 'Inspect the first failing project and diagnostic below.' }
+            }
+            "### dotnet $($args[0]) failed`n`n$hint`n`n    $diagnostic" >> $env:GITHUB_STEP_SUMMARY
+        }
+    } else { & dotnet @args }
     if ($LASTEXITCODE) { throw "dotnet exited $LASTEXITCODE. Fix the cause in place. No alternate directories." }
 }
 

@@ -24,24 +24,29 @@ jobs:
 
     steps:
       - name: Check out repository
+        id: check_out_repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Validate workflows, XML and packaging
+        id: validate_workflows_xml_and_packaging
         run: pwsh -NoProfile -File scripts/validate.ps1
 
       - name: Set up .NET
+        id: set_up_net
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
 
       - name: Set up Task
+        id: set_up_task
         uses: RuchirChawdhry/ci-workflows/actions/setup-task@130df7c5f4e8a288e5dc18f950beee09ee82aa1e # central-ci
         with:
           version: '3.55.0'
 
       - name: Resolve release version
+        id: resolve_release_version
         run: |
           $props = [xml](Get-Content Directory.Build.props -Raw)
           $version = $props.Project.PropertyGroup.Version
@@ -53,26 +58,33 @@ jobs:
           "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
 
       - name: Restore
+        id: restore
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           task restore
 
       - name: Build release
+        id: build_release
         run: task build-release
 
       - name: Test release
+        id: test_release
         run: dotnet test --project tests/Core.Tests/Core.Tests.csproj --configuration Release --no-build --no-restore --minimum-expected-tests 2 --results-directory .artifacts/results
 
       - name: Publish application
+        id: publish_application
         run: task publish-release
 
       - name: Verify published runtime configuration
+        id: verify_published_runtime_configuration
         run: pwsh -NoProfile -File scripts/Verify-RuntimeConfig.ps1 -Path .artifacts/publish/Desktop/release_win-x64/WinIcons.runtimeconfig.json
 
       - name: Restore WiX packaging project
+        id: restore_wix_packaging_project
         run: dotnet restore packaging/WinIcons.wixproj
 
       - name: Assemble release assets
+        id: assemble_release_assets
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $tag = $env:RELEASE_TAG
@@ -110,6 +122,7 @@ jobs:
           git archive --format=zip --output=$sourceArchive --prefix="WinIcons-$tag/" $env:GITHUB_SHA
 
       - name: Render release banner and checksum assets
+        id: render_release_banner_and_checksum_assets
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $tag = $env:RELEASE_TAG
@@ -133,6 +146,7 @@ jobs:
           Get-ChildItem $dist -File | ForEach-Object { Write-Host $_.Name }
 
       - name: Install required Windows App Runtime
+        id: install_required_windows_app_runtime
         run: |
           $runtime = Join-Path $env:RUNNER_TEMP 'WindowsAppRuntimeInstall-x64.exe'
           Invoke-WebRequest 'https://aka.ms/windowsappsdk/2.7/2.7.2/windowsappruntimeinstall-x64.exe' -OutFile $runtime
@@ -140,6 +154,7 @@ jobs:
           if ($process.ExitCode -ne 0) { throw "Windows App Runtime installation failed: $($process.ExitCode)" }
 
       - name: Smoke test actual MSI installation
+        id: smoke_test_actual_msi_installation
         run: |
           $msi = (Resolve-Path ("dist/WinIcons-{0}.msi" -f $env:RELEASE_TAG)).Path
           $installLog = Join-Path $env:RUNNER_TEMP 'win-icons-install.log'
@@ -186,6 +201,7 @@ jobs:
           }
 
       - name: Publish validated assets to the pushed tag
+        id: publish_validated_assets_to_the_pushed_tag
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -199,3 +215,19 @@ jobs:
             --title "Win Icons $tag" `
             --notes "![Win Icons $tag]($env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/download/$tag/WinIcons-$tag-banner.png)" `
             --generate-notes
+
+      - name: Summarize failure
+        if: failure()
+        shell: pwsh
+        env:
+          STEP_RESULTS: ${{ toJSON(steps) }}
+        run: |
+          $results = $env:STEP_RESULTS | ConvertFrom-Json -AsHashtable
+          foreach ($id in $results.Keys) {
+            if ($results[$id].conclusion -ne 'failure') { continue }
+            $step = $id.Replace('_', ' ')
+            $url = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+            "### $env:GITHUB_WORKFLOW failed during $step" >> $env:GITHUB_STEP_SUMMARY
+            "[$($env:GITHUB_SHA.Substring(0,7)) · Open failed run]($url)" >> $env:GITHUB_STEP_SUMMARY
+            break
+          }
