@@ -3,9 +3,6 @@
   <?ifndef ProductId ?>
     <?define ProductId = "WinIcons" ?>
   <?endif ?>
-  <?ifndef ProductVersion ?>
-    <?define ProductVersion = "0.9.5" ?>
-  <?endif ?>
   <?ifndef ProjectRoot ?>
     <?define ProjectRoot = ".." ?>
   <?endif ?>
@@ -35,5 +32,11 @@
   <?endif ?>
   <?ifndef LicenseUrl ?>
     <?define LicenseUrl = "https://github.com/RuchirChawdhry/win-icons/blob/main/LICENSE" ?>
+  <?endif ?>
+  <?ifndef InstallerIcon ?>
+    <?define InstallerIcon = "$(var.ProjectRoot)\src\Desktop\Assets\Taskbar.ico" ?>
+  <?endif ?>
+  <?ifndef InstallerLogo ?>
+    <?define InstallerLogo = "$(var.ProjectRoot)\packaging\assets\WinIcons.png" ?>
   <?endif ?>
 </Include>

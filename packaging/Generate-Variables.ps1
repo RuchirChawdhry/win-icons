@@ -50,7 +50,6 @@ function ConvertFrom-SimpleYamlValue {
 
 $requiredKeys = @(
     'ProductId',
-    'ProductVersion',
     'ProjectRoot',
     'SourceDir',
     'LicenseFile',
@@ -79,6 +78,7 @@ foreach ($rawLine in Get-Content -LiteralPath $ConfigPath) {
     }
 
     $key = $Matches.key
+    if ($key -eq 'ProductVersion') { throw 'Set Version in Directory.Build.props only.' }
     if ($variables.Contains($key)) {
         throw "Packaging variable '$key' is defined more than once (line $lineNumber)."
     }

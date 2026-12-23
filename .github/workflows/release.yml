@@ -61,12 +61,6 @@ jobs:
               }
             }
           }
-          $yaml = Get-Content packaging/variables.yml
-          if ($yaml -cnotcontains "ProductVersion: '$version'") { throw 'WiX version differs from repository version.' }
-          & ./packaging/Generate-Variables.ps1
-          git diff --exit-code --ignore-space-at-eol -- packaging/Variables.wxi
-          if ($LASTEXITCODE) { throw 'Regenerate packaging/Variables.wxi with scripts/version.ps1.' }
-          "RELEASE_VERSION=$version" >> $env:GITHUB_ENV
           "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
 
       - name: Restore
@@ -119,7 +113,6 @@ jobs:
           $packagingOutput = Join-Path $env:GITHUB_WORKSPACE '.artifacts/bin/WinIcons/release'
           $packagingProperties = @(
             '-p:DesktopRunner=true'
-            "-p:ProductVersion=$env:RELEASE_VERSION"
             "-p:SourceDir=$publish"
           )
 

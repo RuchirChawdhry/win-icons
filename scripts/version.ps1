@@ -8,7 +8,6 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $propsPath = Join-Path $root 'Directory.Build.props'
-$variablesPath = Join-Path $root 'packaging' 'variables.yml'
 $versionPattern = '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
 
 function Get-RepositoryVersion {
@@ -20,7 +19,7 @@ function Get-RepositoryVersion {
 $current = Get-RepositoryVersion
 
 if (-not $NextVersion) {
-    Write-Host $current
+    Write-Output $current
     return
 }
 
@@ -45,19 +44,4 @@ $newProps = $props -replace '<Version>[^<]*</Version>', ('<Version>' + $NextVers
 if ($newProps -eq $props) { throw "Failed to update <Version> in $propsPath." }
 Set-Content -LiteralPath $propsPath -Value $newProps -NoNewline
 
-$lines = Get-Content -LiteralPath $variablesPath
-$matched = $false
-for ($i = 0; $i -lt $lines.Count; $i++) {
-    if ($lines[$i] -match "^ProductVersion:\s*'[^']*'\s*$") {
-        $lines[$i] = "ProductVersion: '$NextVersion'"
-        $matched = $true
-    }
-}
-if (-not $matched) { throw "No ProductVersion entry found in $variablesPath." }
-Set-Content -LiteralPath $variablesPath -Value $lines
-
-& (Join-Path $root 'packaging' 'Generate-Variables.ps1')
-
-Write-Host "Bumped $current -> $NextVersion."
-Write-Host "Updated Directory.Build.props and packaging/variables.yml, and regenerated packaging/Variables.wxi."
-Write-Host "Commit as 'chore(release): v$NextVersion' on main to tag and publish after validation."
+Write-Host "Bumped $current -> $NextVersion in Directory.Build.props."

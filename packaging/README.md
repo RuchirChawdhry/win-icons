@@ -6,13 +6,13 @@ The WiX package installs Win Icons per user under `%LOCALAPPDATA%\Win Icons`, so
 
 The MSI project is `WinIcons.wixproj`. The project also builds `Bundle.wxs` when `BuildBundle=true`; the bundle embeds the MSI and produces the user-facing setup executable.
 
-The release workflow supplies `ProductVersion`, `SourceDir`, and `MsiPath` and builds both outputs with WiX Toolset 7.0.1.
+The release workflow supplies `SourceDir`, and `MsiPath` and builds both outputs with WiX Toolset 7.0.1.
 
 ## Packaging configuration
 
 [`variables.yml`](variables.yml) is the source of truth for packaging defaults. The WiX project runs [`Generate-Variables.ps1`](Generate-Variables.ps1) before every build and regenerates [`Variables.wxi`](Variables.wxi), so the generated WiX preprocessor definitions should not be edited directly. Release-specific values supplied as MSBuild properties continue to override the YAML defaults.
 
-The application version lives in the `<Version>` property in `Directory.Build.props`. The WiX project defaults `ProductVersion` to it when no property is supplied, and [`scripts/version.ps1`](../scripts/version.ps1) keeps the YAML default and `Variables.wxi` in sync on every bump, so the installer and the assemblies always carry the same number.
+`Directory.Build.props` owns the application version. WiX passes the same MSBuild `$(Version)` to both installers as `ProductVersion`.
 
 ## Silent commands
 

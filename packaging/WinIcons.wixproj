@@ -8,14 +8,13 @@
     <OutputName>WinIcons</OutputName>
 
     <ProjectRoot>$(MSBuildProjectDirectory)\..</ProjectRoot>
-    <ProductVersion Condition="'$(ProductVersion)' == ''">$(Version)</ProductVersion>
     <SourceDir Condition="'$(SourceDir)' == ''">$(ProjectRoot)\.artifacts\publish\Desktop\release_win-x64</SourceDir>
     <LicenseFile Condition="'$(LicenseFile)' == ''">$(ProjectRoot)\LICENSE</LicenseFile>
     <MsiPath Condition="'$(MsiPath)' == ''">$(ProjectRoot)\.artifacts\bin\WinIcons\release\WinIcons.msi</MsiPath>
 
     <OutputPath>$(ArtifactsPath)\bin\$(MSBuildProjectName)\$(Configuration.ToLowerInvariant())\</OutputPath>
     <IntermediateOutputPath>$(ArtifactsPath)\obj\$(MSBuildProjectName)\$(Configuration.ToLowerInvariant())\</IntermediateOutputPath>
-    <DefineConstants>ProductVersion=$(ProductVersion);ProjectRoot=$(ProjectRoot);SourceDir=$(SourceDir);LicenseFile=$(LicenseFile);MsiPath=$(MsiPath)</DefineConstants>
+    <DefineConstants>ProductVersion=$(Version);ProjectRoot=$(ProjectRoot);SourceDir=$(SourceDir);LicenseFile=$(LicenseFile);MsiPath=$(MsiPath)</DefineConstants>
   </PropertyGroup>
 
   <Target Name="GeneratePackagingVariables" BeforeTargets="CoreCompile">
