@@ -31,7 +31,7 @@ try {
     }
 
     $desktop = [xml](Get-Content src/Desktop/Desktop.csproj -Raw)
-    foreach ($item in $desktop.SelectNodes('//Content[@Include]')) {
+    foreach ($item in $desktop.SelectNodes('//Content[@Include and not(ancestor::Target)]')) {
         foreach ($path in $item.GetAttribute('Include').Split(';')) {
             $normalized = $path.Trim().Replace('\','/') -replace '^\./',''
             if ($normalized -match '^Assets/.*\.(png|ico|jpg|jpeg|gif|bmp|svg)$' -or $normalized -match '^Assets/.*\*$') {

@@ -26,14 +26,22 @@
     <PackageReference Include="UnicodeInformation" />
     <PackageReference Include="Microsoft.Data.Sqlite.Core" />
     <PackageReference Include="SQLitePCLRaw.provider.winsqlite3" />
-    <!-- WinUI SDK already discovers images. Only update copy metadata. -->
-    <Content Update="Assets/WinIcons.png;Assets/Taskbar.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <None Update="Assets/WinIcons.png;Assets/Taskbar.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Remove="Assets/WinIcons.png;Assets/Taskbar.ico" />
     <EmbeddedResource Include="Assets/IconsData.json" LogicalName="IconsData.json" />
     <Content Include="../../licenses/*.txt" Link="licenses/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
 
   </ItemGroup>
-  <Target Name="CheckDesktopResources" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+  <!-- SDK globs can overlap for images under Assets. Claim these two files
+       after imports so each gets exactly one PRI and copy destination. -->
+  <Target Name="RegisterBranding">
+    <ItemGroup>
+      <Content Remove="Assets\WinIcons.png;Assets\Taskbar.ico" />
+      <Content Include="Assets\WinIcons.png;Assets\Taskbar.ico"
+               CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="CheckDesktopResources" DependsOnTargets="RegisterBranding" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
     <ItemGroup>
       <_DesktopResource Include="@(Content)">
         <ResourceKey>%(Content.FullPath)</ResourceKey>
