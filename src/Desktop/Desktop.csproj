@@ -26,6 +26,7 @@
     <PackageReference Include="UnicodeInformation" />
     <PackageReference Include="Microsoft.Data.Sqlite.Core" />
     <PackageReference Include="SQLitePCLRaw.provider.winsqlite3" />
+    <Content Include="Assets/Taskbar.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <EmbeddedResource Include="Assets/IconsData.json" LogicalName="IconsData.json" />
     <Content Include="../../licenses/*.txt" Link="licenses/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
 

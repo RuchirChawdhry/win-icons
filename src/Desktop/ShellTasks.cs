@@ -16,10 +16,42 @@ internal static class ShellTasks
 
     public static void SetIcon(Window window)
     {
+        try { SetTaskbarIcon(window); }
+        catch (Exception e) { System.Diagnostics.Debug.WriteLine(e); }
+
         if (ExtractIconExW(Shell, IconIndex, out var icon, 0, 1) != 1 || icon == 0) return;
         window.Closed += (_, _) => DestroyIcon(icon);
         window.AppWindow.SetIcon(Win32Interop.GetIconIdFromIcon(icon));
     }
+
+    // Set the taskbar group's icon independently of the caption and Alt+Tab.
+    private static void SetTaskbarIcon(Window window)
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Assets", "Taskbar.ico");
+        if (!File.Exists(path) || Environment.ProcessPath is not { } executable) return;
+
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window);
+        var iid = typeof(IPropertyStore).GUID;
+        SHGetPropertyStoreForWindow(hwnd, ref iid, out var store);
+
+        void Set(uint id, string text)
+        {
+            var key = new PropertyKey { Format = new("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), Id = id };
+            var value = new PropVariant { Type = 31, Text = Marshal.StringToCoTaskMemUni(text) };
+            try { store.SetValue(ref key, ref value); }
+            finally { Marshal.FreeCoTaskMem(value.Text); }
+        }
+
+        // Windows reads relaunch properties when the window AppUserModelID is set.
+        Set(2, $"\"{executable}\""); // RelaunchCommand
+        Set(3, $"{path},0");       // RelaunchIconResource
+        Set(4, "Win Icons");       // RelaunchDisplayNameResource
+        Set(5, AppId);             // ID
+    }
+
+    [DllImport("shell32.dll", ExactSpelling = true, PreserveSig = false)]
+    private static extern void SHGetPropertyStoreForWindow(nint hwnd, ref Guid iid,
+        [MarshalAs(UnmanagedType.Interface)] out IPropertyStore store);
 
     private static readonly (string Title, string Argument)[] Tasks =
     [
