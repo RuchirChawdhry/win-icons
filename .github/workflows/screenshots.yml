@@ -32,11 +32,6 @@ jobs:
         with:
           version: '3.55.0'
 
-      - name: Set up WinApp CLI
-        uses: microsoft/setup-WinAppCli@9288bd0729bd3f71e2ed1b9eb247dc91470b824e # v0.3.0
-        with:
-          version: v0.3.0
-
       - name: Install Windows App Runtime
         run: |
           $runtime = Get-AppxPackage -Name Microsoft.WindowsAppRuntime.2 |
@@ -88,7 +83,7 @@ jobs:
         id: screenshot
         uses: RuchirChawdhry/ci-workflows/actions/capture-screenshot@130df7c5f4e8a288e5dc18f950beee09ee82aa1e # central-ci
         with:
-          setup-winapp: 'false'
+          setup-winapp: 'true'
           window-hwnd: ${{ steps.app.outputs.hwnd }}
           app-pid: ${{ steps.app.outputs.pid }}
           expected-title: Win Icons
