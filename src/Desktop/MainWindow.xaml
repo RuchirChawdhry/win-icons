@@ -3,7 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:fx="using:FluentX.TitleBar.WinUI"
     xmlns:core="using:WinIcons.Core">
-    <Grid x:Name="Root" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+    <Grid x:Name="Root" KeyboardAcceleratorPlacementMode="Hidden" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
         <Grid.Resources>
             <Style x:Key="Caption" TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
@@ -84,7 +84,7 @@
                 </MenuBarItem>
             </MenuBar>
             <CommandBar Grid.Column="2" DefaultLabelPosition="Right" Background="Transparent" IsDynamicOverflowEnabled="True">
-                <AppBarButton Icon="Refresh" Label="Index" Click="Refresh" ToolTipService.ToolTip="Rebuild index   F5"/>
+                <AppBarButton Icon="Refresh" Label="Rebuild" Click="Refresh" ToolTipService.ToolTip="Rebuild index   F5"/>
                 <AppBarButton x:Name="CopyButton" Icon="Copy" Label="Copy" Click="CopyValue" ToolTipService.ToolTip="Copy   Ctrl+C"/>
                 <AppBarButton x:Name="StarButton" Icon="Favorite" Label="Favorite" Click="ToggleFavorite" ToolTipService.ToolTip="Toggle favorite   Ctrl+D"/>
                 <AppBarButton Icon="Save" Label="Export" Flyout="{StaticResource ExportMenu}"/>
@@ -108,7 +108,7 @@
                         <ComboBox x:Name="PixelSize" Header="PNG and JPG dimensions" HorizontalAlignment="Stretch"/>
                         <ToggleSwitch x:Name="Ink" Header="Glyph ink for transparent PNG and ICO" OnContent="White" OffContent="Black"/>
                         <TextBlock Text="Resource folders" Style="{ThemeResource SubtitleTextBlockStyle}"/>
-                        <TextBlock Text="Windows folders and installed fonts are indexed automatically. Additional folders include subfolders." TextWrapping="Wrap"/>
+                        <TextBlock Text="Folder changes apply the next time you rebuild the index (F5). Additional folders include subfolders." TextWrapping="Wrap"/>
                         <ListView x:Name="Folders" MaxHeight="150" SelectionMode="Single" AutomationProperties.Name="Additional folders"/>
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button Content="Add folder…" Click="AddFolder"/>
@@ -130,15 +130,25 @@
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
                         <TextBlock Text="LIBRARY" Margin="12,0" Style="{StaticResource Section}"/>
-                        <ListView x:Name="Scopes" Grid.Row="1" MaxHeight="306" SelectionMode="Single" AutomationProperties.Name="Library">
-                            <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xECA5;" FontSize="16"/><TextBlock Text="All icons"/></StackPanel></ListViewItem>
-                            <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE790;" FontSize="16"/><TextBlock Text="Windows symbols"/></StackPanel></ListViewItem>
-                            <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE8D2;" FontSize="16"/><TextBlock Text="Installed fonts"/></StackPanel></ListViewItem>
-                            <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE74C;" FontSize="16"/><TextBlock Text="System modules"/></StackPanel></ListViewItem>
-                            <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE774;" FontSize="16"/><TextBlock Text="Language files"/></StackPanel></ListViewItem>
-                            <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE7F4;" FontSize="16"/><TextBlock Text="Legacy icons"/></StackPanel></ListViewItem>
-                            <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE734;" FontSize="16"/><TextBlock Text="Favorites"/></StackPanel></ListViewItem>
-                        </ListView>
+                        <StackPanel Grid.Row="1" Spacing="6">
+                            <ListView x:Name="Scopes" MaxHeight="392" SelectionMode="Single" AutomationProperties.Name="Library">
+                                <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xECA5;" FontSize="16"/><TextBlock Text="All icons"/></StackPanel></ListViewItem>
+                                <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE8F1;" FontSize="16"/><TextBlock Text="Curated"/></StackPanel></ListViewItem>
+                                <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE81C;" FontSize="16"/><TextBlock Text="Nostalgia"/></StackPanel></ListViewItem>
+                                <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE734;" FontSize="16"/><TextBlock Text="Favorites"/></StackPanel></ListViewItem>
+                                <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE790;" FontSize="16"/><TextBlock Text="Windows symbols"/></StackPanel></ListViewItem>
+                                <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE8D2;" FontSize="16"/><TextBlock Text="Installed fonts"/></StackPanel></ListViewItem>
+                                <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE74C;" FontSize="16"/><TextBlock Text="System modules"/></StackPanel></ListViewItem>
+                                <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE774;" FontSize="16"/><TextBlock Text="Language files"/></StackPanel></ListViewItem>
+                                <ListViewItem><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE7F4;" FontSize="16"/><TextBlock Text="Legacy icons"/></StackPanel></ListViewItem>
+                            </ListView>
+                            <ComboBox x:Name="CuratedChoice" SelectedIndex="0" Visibility="Collapsed"
+                                      HorizontalAlignment="Stretch" AutomationProperties.Name="Curated collection">
+                                <ComboBoxItem Content="All curated"/>
+                                <ComboBoxItem Content="Essential UI"/>
+                                <ComboBoxItem Content="Classic"/>
+                            </ComboBox>
+                        </StackPanel>
                         <TextBlock Grid.Row="2" Margin="12,12,0,0" Text="SOURCES" Style="{StaticResource Section}"/>
                         <TextBox Grid.Row="3" x:Name="SourceFilter" PlaceholderText="Filter sources" AutomationProperties.Name="Filter sources"/>
                         <ListView Grid.Row="4" x:Name="Sources" SelectionMode="Single" AutomationProperties.Name="Sources">
@@ -192,7 +202,7 @@
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <StackPanel Spacing="3">
                                 <TextBlock x:Name="Heading" Text="All icons" Style="{ThemeResource TitleTextBlockStyle}" TextTrimming="CharacterEllipsis"/>
-                                <TextBlock x:Name="Subtitle" Text="Reading installed fonts…" Style="{StaticResource Caption}"/>
+                                <TextBlock x:Name="Subtitle" Text="Opening library…" Style="{StaticResource Caption}"/>
                             </StackPanel>
                             <Button Grid.Column="1" x:Name="ResetButton" Content="Clear filters" Visibility="Collapsed" Click="Reset"/>
                         </Grid>

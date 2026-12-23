@@ -10,27 +10,32 @@ namespace WinIcons;
 public sealed partial class MainWindow : Window
 {
     private const int PageSize = 240;
-    private static readonly string[] Titles = ["All icons", "Windows symbols", "Installed fonts",
-        "System modules", "Language files", "Legacy icons", "Favorites"];
+    private static readonly string[] Titles = ["All icons", "Curated", "Nostalgia", "Favorites",
+        "Windows symbols", "Installed fonts", "System modules", "Language files", "Legacy icons"];
+    private static readonly string[] CuratedTitles = ["All curated", "Essential UI", "Classic"];
     private static readonly int[] Sizes = [32, 64, 128, 256, 512, 1024];
-    private readonly Preferences preferences = LocalData.Load<Preferences>("settings.json");
+    private readonly Preferences preferences;
+    private readonly Exception? storageError;
     private readonly HashSet<string> favorites;
     private readonly CancellationTokenSource lifetime = new();
     private CancellationTokenSource? scan, search;
-    private Group[] catalog = [];
+    private Group[] catalog = [], filtered = [];
+    private CuratedFilter Choice => (CuratedFilter)Math.Max(0, CuratedChoice.SelectedIndex);
     private Results results = new([]);
     private Hit[] displayed = [];
     private int page;
     private string? sourceId;
     private string libraryQuery = "";
     private bool changingSources, scanning, exporting;
-    private string indexStatus = "Reading installed fonts…";
+    private string indexStatus = "Opening library…";
     private Scope CurrentScope => (Scope)Math.Max(0, Scopes.SelectedIndex);
     private Hit? Selected => Tiles.SelectedItem as Hit;
 
     public MainWindow()
     {
         InitializeComponent();
+        try { preferences = LocalData.Initialize(); }
+        catch (Exception e) { preferences = new(); storageError = e; }
         favorites = new(preferences.Favorites ?? [], StringComparer.Ordinal);
         preferences.Folders ??= [];
         Bar.Attach(this);
@@ -41,12 +46,8 @@ public sealed partial class MainWindow : Window
         ToolTipService.SetToolTip(Bar.QuickAction, "Quick Actions   Ctrl+P");
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Bar.QuickAction, "Quick Actions");
         Scopes.SelectedIndex = 0;
-        Scopes.SelectionChanged += (_, _) =>
-        {
-            sourceId = null;
-            UpdateSources();
-            Search();
-        };
+        Scopes.SelectionChanged += (_, _) => ChangeCollection();
+        CuratedChoice.SelectionChanged += (_, _) => ChangeCollection();
         SourceFilter.TextChanged += (_, _) => UpdateSources();
         Sources.SelectionChanged += (_, _) =>
         {
@@ -93,7 +94,16 @@ public sealed partial class MainWindow : Window
         AppWindow.MoveAndResize(new RectInt32(area.X + (area.Width - w) / 2, area.Y + (area.Height - h) / 2, w, h));
         Layout(w / scale);
         UpdateSelection();
-        StartIndex(false);
+        ApplyLaunchTask();
+        if (storageError != null)
+        {
+            indexStatus = "Library unavailable";
+            StatusLine();
+            Warn("Could not open the library", storageError);
+        }
+        else StartIndex(false);
+        try { ShellTasks.Publish(); }
+        catch (Exception e) { System.Diagnostics.Debug.WriteLine(e); }
     }
 
     private void ApplyTheme()
@@ -118,35 +128,45 @@ public sealed partial class MainWindow : Window
             Details.IsPaneOpen = !compact;
         }
         Hint.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
-        Scopes.MaxHeight = Math.Clamp(Root.ActualHeight - 340, 120, 306);
+        Scopes.MaxHeight = Math.Clamp(Root.ActualHeight - (CurrentScope == Scope.Curated ? 380 : 340), 120, 392);
         SettingsView.OpenPaneLength = Math.Clamp(width, 1, 344);
     }
 
     private void Persist()
     {
-        preferences.Favorites = favorites.ToArray();
-        try { LocalData.Save("settings.json", preferences); }
+        if (storageError != null) { Warn("Could not save preferences", storageError); return; }
+        try { LocalData.SaveSettings(preferences); }
         catch (Exception e) { Warn("Could not save preferences", e); }
     }
 
     private async void StartIndex(bool refresh)
     {
-        scan?.Cancel();
+        if (scanning || storageError != null) return;
         var current = scan = new CancellationTokenSource();
         var token = current.Token;
         var folders = preferences.Folders;
         scanning = true;
-        indexStatus = "Indexing fonts and system resources…";
+        indexStatus = refresh ? "Rebuilding index…" : "Opening library…";
         Notice.IsOpen = false;
         StatusLine();
         try
         {
             var progress = new Progress<Snapshot>(s =>
             {
-                if (scan == current && !token.IsCancellationRequested) Accept(s, false);
+                if (scan == current && !token.IsCancellationRequested && !refresh) Accept(s, false);
             });
-            var final = await Task.Run(() => Indexer.Scan(folders, refresh, progress, token), token);
-            if (!token.IsCancellationRequested) Accept(final, true);
+            var final = await Task.Run(() => Indexer.Open(folders, refresh, progress, token), token);
+            if (!token.IsCancellationRequested)
+            {
+                if (refresh)
+                {
+                    thumbnails.Clear();
+                    insertionOrder.Clear();
+                    displayed = [];
+                    Tiles.ItemsSource = null;
+                }
+                Accept(final, true);
+            }
         }
         catch (OperationCanceledException) { }
         catch (Exception e) { if (scan == current) { indexStatus = "Index interrupted"; Warn("Indexing failed", e); } }
@@ -165,13 +185,24 @@ public sealed partial class MainWindow : Window
     private void Accept(Snapshot snapshot, bool done)
     {
         catalog = snapshot.Groups;
-        if (done && sourceId != null && !catalog.Any(g => g.Source.Id == sourceId)) sourceId = null;
+        filtered = IconCollections.SelectGroups(catalog, CurrentScope, Choice);
+        if (done && sourceId != null && !filtered.Any(g => g.Source.Id == sourceId)) sourceId = null;
         indexStatus = $"{(done ? "Ready" : "Indexing…")}   ·   {catalog.Length:N0} sources   ·   {snapshot.Checked:N0} files";
         if (snapshot.Skipped > 0) indexStatus += $"   ·   {snapshot.Skipped:N0} skipped";
-        Diagnostics.Text = $"{indexStatus}\n{snapshot.Reused:N0} cache hits\n{snapshot.LastError}";
+        Diagnostics.Text = $"{indexStatus}\n{(snapshot.FromDisk ? "Loaded from SQLite" : done ? "Saved to SQLite" : "Scanning sources")}\n{snapshot.LastError}";
         StatusLine();
         UpdateSources();
         Search(preserve: true);
+    }
+
+    private void ChangeCollection()
+    {
+        sourceId = null;
+        CuratedChoice.Visibility = CurrentScope == Scope.Curated ? Visibility.Visible : Visibility.Collapsed;
+        filtered = IconCollections.SelectGroups(catalog, CurrentScope, Choice);
+        Layout(Root.ActualWidth);
+        UpdateSources();
+        Search();
     }
 
     private void UpdateSources()
@@ -181,7 +212,7 @@ public sealed partial class MainWindow : Window
         {
             var scope = CurrentScope;
             var filter = SourceFilter.Text.Trim();
-            var options = catalog.Select(g => g.Source)
+            var options = filtered.Select(g => g.Source)
                 .Where(s => s.Includes(scope) && s.Display.Contains(filter, StringComparison.OrdinalIgnoreCase)
                     && (scope != Scope.Favorites || favorites.Any(f => f.StartsWith(s.Id + "|", StringComparison.Ordinal))))
                 .OrderBy(s => s.Display, StringComparer.CurrentCultureIgnoreCase).ToArray();
@@ -199,7 +230,8 @@ public sealed partial class MainWindow : Window
         var query = libraryQuery;
         var scope = CurrentScope;
         var id = sourceId;
-        var snapshot = catalog;
+        var snapshot = filtered;
+        var title = scope == Scope.Curated ? CuratedTitles[(int)Choice] : Titles[(int)scope];
         var saved = new HashSet<string>(favorites);
         if (!preserve) page = 0;
         try
@@ -208,7 +240,7 @@ public sealed partial class MainWindow : Window
             var found = await Task.Run(() => Results.Find(snapshot, scope, id, query, saved, token), token);
             if (token.IsCancellationRequested) return;
             results = found;
-            Heading.Text = snapshot.FirstOrDefault(g => g.Source.Id == id)?.Source.Display ?? Titles[(int)scope];
+            Heading.Text = snapshot.FirstOrDefault(g => g.Source.Id == id)?.Source.Display ?? title;
             Subtitle.Text = $"{found.Count:N0} items   ·   {found.Groups.Length:N0} sources";
             ResetButton.Visibility = id != null || query.Length > 0 || scope != Scope.All
                 ? Visibility.Visible : Visibility.Collapsed;

@@ -2,7 +2,7 @@
 
 A local icon and glyph browser for **Windows 11 x64** built with .NET 10, WinUI 3 and FluentX. Dark mode is the default. Use the gear beside Quick Actions to change theme, export size, glyph ink or source folders.
 
-**Development status** · The implementation and Windows runner scripts are in this repository. The first Windows build, core tests and desktop smoke pass are pending. No binary release is published.
+On first launch Win Icons builds a local SQLite library. Subsequent launches open the saved index. Press **F5** to pick up new fonts, changed files or folder edits.
 
 ## Find an icon
 
@@ -19,13 +19,19 @@ Press **Ctrl+K** and type a name, a tag, a character, a font or a module. Terms 
 
 Browse by category, use the source filter for long lists, or right-click a tile to isolate its source. Double-click to show the inspector. The star saves a favorite by source and code. Font characters copied to another app can look different unless you choose the same font there.
 
+## Collections and Jump List
+
+**Curated** offers All curated, Essential UI and Classic. Essential UI selects 68 common Segoe Fluent glyphs. Classic selects specific icon IDs in shell32, pifmgr and moricons. **Nostalgia** shows complete older libraries, including Windows 95/98-era shortcut icons where available. The selection depends on local resources. You can add a folder with historical libraries and press F5.
+
+Right-click the running app on the taskbar to open Favorites, Essential UI, Segoe, Curated, Classic or Search. Segoe opens Installed fonts with a Segoe query. Search focuses the command bar.
+
 ## What gets indexed
 
-* DirectWrite supplies locally available font faces and their Unicode ranges. The browser omits control, whitespace and formatting characters. It indexes individual mapped characters, including supplementary planes. Shaped sequences, alternate forms without a code point and arbitrary font files in custom folders are outside this version.
+* DirectWrite supplies locally available font faces and their Unicode ranges. The browser keeps Unicode symbols, emoji and private-use glyphs, including supplementary planes. It skips ordinary letters, digits and punctuation. Shaped sequences, alternate forms without a code point and arbitrary font files in custom folders are outside this version.
 * Windows symbols include the Segoe icon, symbol and emoji families, Webdings and Wingdings. Microsoft's 1,574 Segoe labels and associated tags are applied where the installed face supports the character. Other characters use Unicode 15 names when available.
 * The scanner checks the Windows directory, System32, SysWOW64 and their recognized language directories. SystemResources, Resources, SystemApps and folders added with **Ctrl+O** are scanned recursively. The scanner skips reparse points. Removing an additional folder only removes it from indexing.
 * Resource sources include DLL, EXE, MUN, OCX, MUI (including .dll.mui), CPL, SCR, PE-based ICL libraries and standalone ICO files. The reader uses named and numeric RT_GROUP_ICON entries. Older 16-bit NE libraries and loose bitmap resources are unsupported. A language file containing only strings has no icons to show.
-* Preferences, favorite IDs, extra folder paths and the resource metadata cache live under `%LOCALAPPDATA%\WinIcons`. Every launch rebuilds font coverage and checks resource timestamps and sizes. **F5** bypasses the resource cache. Settings reports cache hits, skipped inputs and the last diagnostic.
+* The catalog, preferences, favorite IDs, folder paths and scan diagnostics live in `%LOCALAPPDATA%\WinIcons\library.sqlite3`. Win Icons imports existing settings and favorites on first use. Preview and export read the original font or file, so moved or deleted resources may be unavailable until you rebuild.
 
 ## Export
 
@@ -68,7 +74,7 @@ task smoke
 task run
 ```
 
-Bump the repository version with `pwsh scripts/version.ps1 0.9.4` or `task version -- 0.9.4` before tagging a release. The release workflow rejects a tag that does not match the version.
+Run `task version -- patch` to increment the patch version and regenerate WiX metadata. Use `minor` or `major` for larger bumps. Push a commit titled `chore(release): vX.Y.Z` with the version change to main. The release workflow validates the versions, builds and checks the installed application, then tags that commit and publishes the assets. Pushing a matching version tag is also supported. A manual run only validates.
 
 Keep the three generated NuGet lockfiles after a successful initial restore. Subsequent restores use locked mode. The runner uses fixed slots in `.artifacts`. The smoke scenario opens Settings through UI Automation. See the [Windows validation checklist](docs/checkpoints/0001-win-icons.md) and [design decisions and source credits](docs/adr/0001-catalog.md).
 

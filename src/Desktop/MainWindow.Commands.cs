@@ -18,6 +18,10 @@ public sealed partial class MainWindow
         {
             ["> All icons"] = () => ResetFilters(),
             ["> Windows symbols"] = () => ResetFilters(Scope.Symbols),
+            ["> Curated"] = () => ResetFilters(Scope.Curated),
+            ["> Essential UI"] = () => ResetFilters(Scope.Curated, CuratedFilter.EssentialUI),
+            ["> Classic"] = () => ResetFilters(Scope.Curated, CuratedFilter.Classic),
+            ["> Nostalgia"] = () => ResetFilters(Scope.Nostalgia),
             ["> Favorites"] = () => ResetFilters(Scope.Favorites),
             ["> Add folder"] = ChooseFolder,
             ["> Rebuild index"] = Rebuild,
@@ -30,6 +34,7 @@ public sealed partial class MainWindow
             ["> Export ICO"] = () => Export("ico"),
             ["> Export results as JSON"] = () => Export("json")
         };
+        ToolTipService.SetToolTip(Bar.Search, "Search   Ctrl+K");
         Bar.Search.PlaceholderText = "Search fonts, icons or > commands   ·   Ctrl+K";
         Bar.Search.TextChanged += (box, args) =>
         {
@@ -154,8 +159,11 @@ public sealed partial class MainWindow
     private void Favorite()
     {
         if (Selected is not { } item) return;
-        if (!favorites.Add(item.Key)) favorites.Remove(item.Key);
-        Persist();
+        bool save = !favorites.Contains(item.Key);
+        try { LocalData.SetFavorite(item.Key, save); }
+        catch (Exception e) { Warn("Could not update favorites", e); return; }
+        if (save) favorites.Add(item.Key);
+        else favorites.Remove(item.Key);
         UpdateSelection();
         if (CurrentScope == Scope.Favorites) { UpdateSources(); Search(preserve: true); }
     }
@@ -242,10 +250,11 @@ public sealed partial class MainWindow
 
     private void SetFolders(string[] paths)
     {
+        try { LocalData.SaveFolders(paths); }
+        catch (Exception e) { Warn("Could not save folders", e); return; }
         preferences.Folders = paths;
         Folders.ItemsSource = paths;
-        Persist();
-        StartIndex(false);
+        Status.Text = "Folder changes saved. Rebuild the index (F5) to apply them.";
     }
 
     private void RemoveFolder(object sender, RoutedEventArgs e)
@@ -266,12 +275,29 @@ public sealed partial class MainWindow
 
     private void ChangeSettings() => SettingsView.IsPaneOpen = !SettingsView.IsPaneOpen;
 
-    private void ResetFilters(Scope scope = Scope.All)
+    private void ApplyLaunchTask()
+    {
+        switch (Environment.GetCommandLineArgs().ElementAtOrDefault(1))
+        {
+            case "--favorites": ResetFilters(Scope.Favorites); break;
+            case "--essential-ui": ResetFilters(Scope.Curated, CuratedFilter.EssentialUI); break;
+            case "--segoe":
+                ResetFilters(Scope.Fonts);
+                Bar.Search.Text = libraryQuery = "Segoe";
+                break;
+            case "--curated": ResetFilters(Scope.Curated); break;
+            case "--classic": ResetFilters(Scope.Curated, CuratedFilter.Classic); break;
+            case "--search": DispatcherQueue.TryEnqueue(Bar.FocusSearch); break;
+        }
+    }
+
+    private void ResetFilters(Scope scope = Scope.All, CuratedFilter choice = CuratedFilter.All)
     {
         sourceId = null;
         libraryQuery = "";
         Bar.Search.Text = "";
         SourceFilter.Text = "";
+        CuratedChoice.SelectedIndex = (int)choice;
         Scopes.SelectedIndex = (int)scope;
         UpdateSources();
         Search();
@@ -282,14 +308,7 @@ public sealed partial class MainWindow
         if (delta < 0 ? Previous.IsEnabled : Next.IsEnabled) { page += delta; ShowPage(); }
     }
 
-    private void Rebuild()
-    {
-        thumbnails.Clear();
-        insertionOrder.Clear();
-        displayed = [];
-        Tiles.ItemsSource = null;
-        StartIndex(true);
-    }
+    private void Rebuild() => StartIndex(true);
 
     private void Inspect(object sender, DoubleTappedRoutedEventArgs e) => Details.IsPaneOpen = true;
     private void QuickActions(object sender, RoutedEventArgs e) => ShowQuickActions();

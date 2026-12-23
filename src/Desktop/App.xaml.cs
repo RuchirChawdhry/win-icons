@@ -15,7 +15,10 @@ public partial class App : Application
             Exit();
             return;
         }
+        ShellTasks.Identify();
         window = new MainWindow();
+        try { ShellTasks.SetIcon(window); }
+        catch (Exception e) { System.Diagnostics.Debug.WriteLine(e); }
         window.Activate();
 
     }

@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $propsPath = Join-Path $root 'Directory.Build.props'
 $variablesPath = Join-Path $root 'packaging' 'variables.yml'
-$versionPattern = '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))?$'
+$versionPattern = '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
 
 function Get-RepositoryVersion {
     $versionLine = Select-String -LiteralPath $propsPath -Pattern '<Version>\s*(?<version>[^<]+?)\s*</Version>'
@@ -24,8 +24,15 @@ if (-not $NextVersion) {
     return
 }
 
+$version = [version]$current
+switch ($NextVersion) {
+    'patch' { $NextVersion = "$($version.Major).$($version.Minor).$($version.Build + 1)" }
+    'minor' { $NextVersion = "$($version.Major).$($version.Minor + 1).0" }
+    'major' { $NextVersion = "$($version.Major + 1).0.0" }
+}
+
 if ($NextVersion -notmatch $versionPattern) {
-    throw "Version must be major.minor.patch with an optional fourth number. Received '$NextVersion'."
+    throw "Use patch, minor, major, or major.minor.patch. Received '$NextVersion'."
 }
 
 if ($NextVersion -eq $current) {
@@ -53,4 +60,4 @@ Set-Content -LiteralPath $variablesPath -Value $lines
 
 Write-Host "Bumped $current -> $NextVersion."
 Write-Host "Updated Directory.Build.props and packaging/variables.yml, and regenerated packaging/Variables.wxi."
-Write-Host "Commit the change, then tag v$NextVersion to publish the release."
+Write-Host "Commit as 'chore(release): v$NextVersion' on main to tag and publish after validation."

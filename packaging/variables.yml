@@ -6,7 +6,7 @@
 # ProductVersion mirrors the <Version> property in Directory.Build.props and is
 # updated by scripts/version.ps1. Do not edit it by hand.
 ProductId: 'WinIcons'
-ProductVersion: '0.9.4'
+ProductVersion: '0.9.5'
 ProjectRoot: '..'
 SourceDir: '$(var.ProjectRoot)\.artifacts\publish\Desktop\release_win-x64'
 LicenseFile: '$(var.ProjectRoot)\LICENSE'

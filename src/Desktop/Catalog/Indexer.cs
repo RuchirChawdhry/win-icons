@@ -3,19 +3,40 @@ using WinIcons.Core;
 
 namespace WinIcons.Catalog;
 
-internal sealed record Snapshot(Group[] Groups, int Checked, int Reused, int Skipped, string? LastError);
+internal sealed record Snapshot(Group[] Groups, int Checked, int Skipped, string? LastError, bool FromDisk = false);
 
 internal static class Indexer
 {
-    private sealed record FileEntry(long Size, long Modified, Mark[] Items);
-    private const string Cache = "modules-v1.json";
-
-    public static Snapshot Scan(string[] folders, bool refresh, IProgress<Snapshot> progress, CancellationToken token)
+    public static Snapshot Open(string[] folders, bool refresh, IProgress<Snapshot> progress, CancellationToken token)
     {
-        int skipped = 0, checkedFiles = 0, reused = 0;
+        if (!refresh && LocalData.LoadCatalog(token) is { } saved) return saved;
+
+        // A second Jump List activation during first launch must reuse the first scan.
+        using var writer = new Mutex(false, @"Local\RuchirChawdhry.WinIcons.Index");
+        try
+        {
+            while (!writer.WaitOne(250)) token.ThrowIfCancellationRequested();
+        }
+        catch (AbandonedMutexException) { /* A previous writer exited. SQLite rolls back its transaction. */ }
+        try
+        {
+            token.ThrowIfCancellationRequested();
+            if (!refresh && LocalData.LoadCatalog(token) is { } completed) return completed;
+            var result = Scan(folders, progress, token);
+            if (result.Groups.Length == 0 && result.Skipped > 0)
+                throw new InvalidDataException(result.LastError ?? "No sources could be read.");
+            LocalData.ReplaceCatalog(result, token);
+            return result;
+        }
+        finally { writer.ReleaseMutex(); }
+    }
+
+    private static Snapshot Scan(string[] folders, IProgress<Snapshot> progress, CancellationToken token)
+    {
+        int skipped = 0, checkedFiles = 0;
         string? lastError = null;
         void Skip(string message) { skipped++; lastError = message; }
-        Snapshot Current(Group[] data) => new(data, checkedFiles, reused, skipped, lastError);
+        Snapshot Current(Group[] data) => new(data, checkedFiles, skipped, lastError);
         List<Group> groups = [];
         try
         {
@@ -24,8 +45,7 @@ internal static class Indexer
         catch (Exception e) when (e is not OperationCanceledException) { Skip("Fonts · " + e.Message); }
         progress.Report(Current(groups.ToArray()));
 
-        Dictionary<string, FileEntry> cache = refresh ? [] : LocalData.Load<Dictionary<string, FileEntry>>(Cache);
-        Dictionary<string, FileEntry> next = new(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
         long lastUpdate = Environment.TickCount64;
         foreach (var (folder, recursive) in Roots(folders))
         {
@@ -47,17 +67,13 @@ internal static class Indexer
                         ".ico" or ".icl" or ".cpl" or ".scr" => Kind.Legacy,
                         _ => null
                     };
-                    if (type == null || next.ContainsKey(file.FullName)) continue;
+                    if (type == null || !seen.Add(file.FullName)) continue;
                     checkedFiles++;
                     try
                     {
                         var path = file.FullName;
-                        long modified = file.LastWriteTimeUtc.Ticks;
-                        if (cache.TryGetValue(path, out var entry) && entry is { Items: not null }
-                            && entry.Size == file.Length && entry.Modified == modified) reused++;
-                        else entry = new(file.Length, modified, IconResources.Scan(path));
-                        next[path] = entry;
-                        if (entry.Items.Length > 0) groups.Add(new(new(path, type.Value), entry.Items));
+                        var items = IconResources.Scan(path);
+                        if (items.Length > 0) groups.Add(new(new(path, type.Value), items));
                     }
                     catch (Exception e) when (e is not OperationCanceledException) { Skip(file.Name + " · " + e.Message); }
 
@@ -71,8 +87,6 @@ internal static class Indexer
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Skip(e.Message); }
         }
         token.ThrowIfCancellationRequested();
-        try { LocalData.Save(Cache, next); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Skip("Cache · " + e.Message); }
         return Current(groups.ToArray());
     }
 

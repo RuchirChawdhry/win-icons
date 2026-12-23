@@ -1,6 +1,4 @@
 using Microsoft.Graphics.Canvas.Text;
-using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using System.Unicode;
 using WinIcons.Core;
@@ -46,8 +44,7 @@ internal static class FontIndex
                     for (uint scalar = range.First; scalar <= Math.Min(range.Last, 0x10FFFFu); scalar++)
                     {
                         int value = (int)scalar;
-                        if (!Rune.TryCreate(value, out var rune) || Rune.IsControl(rune) || Rune.IsWhiteSpace(rune)
-                            || Rune.GetUnicodeCategory(rune) == UnicodeCategory.Format) continue;
+                        if (!IconCollections.IsSymbol(value)) continue;
 
                         if (labels.TryGetValue(value, out var label) &&
                             (source.Location == "Segoe Fluent Icons" ||

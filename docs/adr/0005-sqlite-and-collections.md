@@ -1,0 +1,9 @@
+# 0005 · Persistent library and collections
+
+This supersedes the timestamp cache in [0001](0001-catalog.md). Store application state in %LOCALAPPDATA%\WinIcons\library.sqlite3 using Microsoft.Data.Sqlite.Core and the SQLitePCLRaw provider for Windows 11's winsqlite3. Keep the original Windows fonts and resources in place. Decode the selected frame or glyph from its source on demand.
+
+* Import settings.json once when creating the settings row. Preserve favorites by source and code and keep the original file. The previous module cache had no font coverage and cannot represent a full snapshot.
+* Only a missing snapshot triggers an initial scan. A valid snapshot survives restarts and folder edits. F5 and the Rebuild index commands request a replacement. Serialize writers and commit sources, marks, coverage and diagnostics in one transaction. A failed load must surface an error instead of triggering a scan.
+* Store shared marks once. Each source references an ordered vector of little-endian 32-bit mark IDs for x64. Keep the scalar ordering used by exact lookup. Filter during indexing to Unicode symbol categories and private-use slots used by icon fonts.
+* Curated selects a fixed set of Segoe Fluent scalars and resource IDs from known modules. Fold MUN/MUI equivalents and skip missing IDs. Nostalgia presents complete historical libraries available locally. This preserves provenance and avoids redistributing OS artwork.
+* Associate both installer shortcuts and the process with RuchirChawdhry.WinIcons. Use [native desktop Jump List tasks](https://github.com/microsoft/Windows-classic-samples/blob/main/Samples/Win7Samples/winui/shell/appshellintegration/CustomJumpList/CustomJumpListSample.cpp) because the [Gallery helper](https://github.com/microsoft/WinUI-Gallery/blob/4b8855ba14c7c971feefae91abd5d2c86dfd9b5e/WinUIGallery/Helpers/JumpListHelper.cs) skips unpackaged apps. A failure to integrate with Explorer must leave the library usable.

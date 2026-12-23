@@ -4,7 +4,7 @@ using System.Globalization;
 namespace WinIcons.Core;
 
 public enum Kind { Font, Module, Language, Legacy }
-public enum Scope { All, Symbols, Fonts, Modules, Languages, Legacy, Favorites }
+public enum Scope { All, Curated, Nostalgia, Favorites, Symbols, Fonts, Modules, Languages, Legacy }
 
 public sealed record Source(string Location, Kind Kind, string Face = "", ushort Weight = 400,
     int Style = 0, int Stretch = 5)
