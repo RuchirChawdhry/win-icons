@@ -26,12 +26,27 @@
     <PackageReference Include="UnicodeInformation" />
     <PackageReference Include="Microsoft.Data.Sqlite.Core" />
     <PackageReference Include="SQLitePCLRaw.provider.winsqlite3" />
-    <Content Include="Assets/WinIcons.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <None Update="Assets/Taskbar.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- WinUI SDK already discovers images. Only update copy metadata. -->
+    <Content Update="Assets/WinIcons.png;Assets/Taskbar.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Assets/WinIcons.png;Assets/Taskbar.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <EmbeddedResource Include="Assets/IconsData.json" LogicalName="IconsData.json" />
     <Content Include="../../licenses/*.txt" Link="licenses/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
 
   </ItemGroup>
+  <Target Name="CheckDesktopResources" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_DesktopResource Include="@(Content)">
+        <ResourceKey>%(Content.FullPath)</ResourceKey>
+        <ResourceKey Condition="'%(Content.Link)' != ''">$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/%(Content.Link)'))</ResourceKey>
+      </_DesktopResource>
+    </ItemGroup>
+    <RemoveDuplicates Inputs="@(_DesktopResource->'%(ResourceKey)')">
+      <Output TaskParameter="HadAnyDuplicates" PropertyName="_DuplicateResources" />
+    </RemoveDuplicates>
+    <Error Condition="'$(_DuplicateResources)' == 'true'" Code="WINICO001"
+           Text="Duplicate WinUI Content paths. Use Update for SDK assets and check Link destinations: @(_DesktopResource->'%(ResourceKey)', ', ')" />
+  </Target>
+
   <!-- WindowsAppSDK#6720: unpackaged MRT/WinUI resources are generated in
        build output but can be omitted from Publish. Preserve their relative
        layout, including compiled XAML and the app's resource index. -->
