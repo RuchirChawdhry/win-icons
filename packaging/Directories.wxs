@@ -1,0 +1,17 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <?include Variables.wxi ?>
+
+  <Fragment>
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory
+          Id="INSTALLFOLDER"
+          Name="$(loc.ProductName)" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory
+          Id="ApplicationProgramsFolder"
+          Name="$(loc.ProductName)" />
+    </StandardDirectory>
+  </Fragment>
+</Wix>

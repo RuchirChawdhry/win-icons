@@ -62,11 +62,8 @@ jobs:
           dotnet publish src/Desktop/Desktop.csproj -c Release --no-build --no-restore @desktopProps
 
 
-      - name: Install WiX
-        run: |
-          $wixPath = Join-Path $env:RUNNER_TEMP 'wix'
-          dotnet tool install wix --tool-path $wixPath --version 7.0.1
-          Add-Content $env:GITHUB_PATH $wixPath
+      - name: Restore WiX packaging project
+        run: dotnet restore packaging/WinIcons.wixproj
 
       - name: Assemble release assets
         run: |
@@ -78,13 +75,30 @@ jobs:
           $dist = Join-Path $env:GITHUB_WORKSPACE 'dist'
           New-Item -ItemType Directory -Force $dist | Out-Null
 
-          Copy-Item $exe (Join-Path $dist "WinIcons-$tag.exe")
+          $packagingOutput = Join-Path $env:GITHUB_WORKSPACE '.artifacts/bin/WinIcons/release'
+          $packagingProperties = @(
+            '-p:DesktopRunner=true'
+            "-p:ProductVersion=$env:RELEASE_VERSION"
+            "-p:SourceDir=$publish"
+          )
 
-          wix build -acceptEula wix7 -arch x64 `
-            -d "ProductVersion=$env:RELEASE_VERSION" `
-            -d "SourceDir=$publish" `
-            -o "$dist/WinIcons-$tag.msi" `
-            packaging/WinIcons.wxs
+          dotnet build packaging/WinIcons.wixproj -c Release --no-restore @packagingProperties
+          $builtMsi = Get-ChildItem $packagingOutput -Filter 'WinIcons.msi' -File -Recurse | Select-Object -First 1
+          if (-not $builtMsi) { throw "WiX MSI output not found under '$packagingOutput'." }
+          $msi = Join-Path $dist "WinIcons-$tag.msi"
+          Copy-Item $builtMsi.FullName $msi
+
+          $bundleProperties = $packagingProperties + @(
+            '-p:BuildBundle=true'
+            "-p:MsiPath=$msi"
+          )
+          dotnet build packaging/WinIcons.wixproj -c Release --no-restore @bundleProperties
+          $builtBundle = Get-ChildItem $packagingOutput -Filter 'WinIcons.exe' -File -Recurse | Select-Object -First 1
+          if (-not $builtBundle) { throw "WiX bundle output not found under '$packagingOutput'." }
+          Copy-Item $builtBundle.FullName (Join-Path $dist "WinIcons-$tag.exe")
+
+          $sourceArchive = Join-Path $dist "WinIcons-$tag-source.zip"
+          git archive --format=zip --output=$sourceArchive --prefix="WinIcons-$tag/" $tag
 
           Get-ChildItem $dist -File | Sort-Object Name | ForEach-Object {
             '{0} *{1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name

@@ -1,12 +1,81 @@
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <?include Variables.wxi ?>
+
   <Package
-      Id="WinIcons"
-      Name="Win Icons"
-      Manufacturer="Ruchir Chawdhry"
+      Id="$(var.ProductId)"
+      Name="$(loc.ProductName)"
+      Manufacturer="$(loc.Manufacturer)"
       Version="$(var.ProductVersion)"
-      UpgradeCode="A8E7A9F4-71D3-4B4F-9A2C-5B3F1D6E8C10">
-    <MajorUpgrade DowngradeErrorMessage="A newer version of Win Icons is already installed." />
-    <MediaTemplate EmbedCab="yes" />
-    <Files Include="$(var.SourceDir)\**" Directory="INSTALLFOLDER" />
+      UpgradeCode="$(var.MsiUpgradeCode)"
+      Scope="perUser"
+      InstallerVersion="500"
+      Compressed="yes">
+
+    <SummaryInformation
+        Description="$(loc.ProductDescription)"
+        Keywords="icons,fonts,windows,winui"
+        Manufacturer="$(loc.Manufacturer)" />
+
+    <MajorUpgrade
+        DowngradeErrorMessage="$(loc.DowngradeErrorMessage)"
+        AllowSameVersionUpgrades="no" />
+
+    <MediaTemplate
+        EmbedCab="yes"
+        CompressionLevel="high" />
+
+    <Property Id="ARPURLINFOABOUT" Value="$(var.RepositoryUrl)" />
+    <Property Id="ARPHELPLINK" Value="$(var.IssuesUrl)" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+
+    <Property
+        Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT"
+        Value="$(loc.LaunchApplication)" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <Property Id="WixShellExecTarget" Value="[INSTALLFOLDER]WinIcons.exe" />
+
+    <Feature
+        Id="MainFeature"
+        Title="$(loc.ProductName)"
+        Level="1">
+      <Files Include="$(var.SourceDir)\**" Directory="INSTALLFOLDER">
+        <Exclude Files="$(var.SourceDir)\**\*.pdb" />
+        <Exclude Files="$(var.SourceDir)\**\*.xml" />
+        <Exclude Files="$(var.SourceDir)\**\*.map" />
+        <Exclude Files="$(var.SourceDir)\**\*.dbg" />
+        <Exclude Files="$(var.SourceDir)\**\*.tmp" />
+        <Exclude Files="$(var.SourceDir)\**\*.bak" />
+      </Files>
+
+      <Component
+          Id="LicenseComponent"
+          Directory="INSTALLFOLDER"
+          Guid="*">
+        <File
+            Id="LicenseFile"
+            Name="LICENSE.txt"
+            Source="$(var.LicenseFile)" />
+      </Component>
+
+      <ComponentGroupRef Id="ShortcutComponents" />
+    </Feature>
+
+    <CustomAction
+        Id="LaunchApplication"
+        BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)"
+        DllEntry="WixShellExec"
+        Execute="immediate"
+        Return="check" />
+
+    <UI>
+      <ui:WixUI Id="WixUI_Minimal" />
+      <Publish
+          Dialog="ExitDialog"
+          Control="Finish"
+          Event="DoAction"
+          Value="LaunchApplication"
+          Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
   </Package>
 </Wix>

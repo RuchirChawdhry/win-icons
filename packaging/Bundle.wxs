@@ -1,0 +1,38 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal"
+     xmlns:netfx="http://wixtoolset.org/schemas/v4/wxs/netfx">
+  <?include Variables.wxi ?>
+
+  <Bundle
+      Name="$(loc.ProductName)"
+      Version="$(var.ProductVersion)"
+      Manufacturer="$(loc.Manufacturer)"
+      UpgradeCode="$(var.BundleUpgradeCode)"
+      AboutUrl="$(var.RepositoryUrl)"
+      HelpUrl="$(var.IssuesUrl)"
+      UpdateUrl="$(var.ReleasesUrl)"
+      Copyright="$(loc.Copyright)"
+      Compressed="yes">
+
+    <BootstrapperApplication>
+      <bal:WixStandardBootstrapperApplication
+          Theme="hyperlinkLicense"
+          LicenseUrl="$(var.LicenseUrl)"
+          LaunchTarget="[LocalAppDataFolder]Win Icons\WinIcons.exe"
+          LaunchWorkingFolder="[LocalAppDataFolder]Win Icons"
+          ShowVersion="yes" />
+    </BootstrapperApplication>
+
+    <netfx:DotNetCoreSearchRef Id="DotNetDesktopRuntime10" />
+
+    <Chain>
+      <MsiPackage
+          Id="WinIconsMsi"
+          DisplayName="$(loc.ProductName)"
+          Description="$(loc.ProductDescription)"
+          SourceFile="$(var.MsiPath)"
+          Compressed="yes"
+          Vital="yes" />
+    </Chain>
+  </Bundle>
+</Wix>

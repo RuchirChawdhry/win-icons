@@ -1,0 +1,24 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal"
+     xmlns:netfx="http://wixtoolset.org/schemas/v4/wxs/netfx">
+  <?include Variables.wxi ?>
+
+  <Fragment>
+    <netfx:DotNetCoreSearch
+        Id="DotNetDesktopRuntime10"
+        RuntimeType="desktop"
+        Platform="x64"
+        MajorVersion="10"
+        Variable="DotNetDesktopRuntime10" />
+
+    <bal:Condition
+        Message="$(loc.Windows11Message)">
+      WixBundleInstalled OR (VersionNT64 AND WindowsBuildNumber &gt;= 22000)
+    </bal:Condition>
+
+    <bal:Condition
+        Message="$(loc.DotNetDesktopRuntimeMessage)">
+      WixBundleInstalled OR DotNetDesktopRuntime10
+    </bal:Condition>
+  </Fragment>
+</Wix>

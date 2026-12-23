@@ -9,5 +9,10 @@
     <PackageVersion Include="Microsoft.Graphics.Win2D" Version="[1.4.0]" />
     <PackageVersion Include="UnicodeInformation" Version="[2.7.1]" />
 
+    <PackageVersion Include="WixToolset.BootstrapperApplications.wixext" Version="[7.0.1]" />
+    <PackageVersion Include="WixToolset.Netfx.wixext" Version="[7.0.1]" />
+    <PackageVersion Include="WixToolset.UI.wixext" Version="[7.0.1]" />
+    <PackageVersion Include="WixToolset.Util.wixext" Version="[7.0.1]" />
+
   </ItemGroup>
 </Project>
