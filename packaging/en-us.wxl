@@ -7,6 +7,5 @@
   <String Id="DowngradeErrorMessage">A newer version of Win Icons is already installed.</String>
   <String Id="LaunchApplication">Launch Win Icons</String>
   <String Id="Copyright">Copyright (c) 2026 Ruchir Chawdhry</String>
-  <String Id="Windows11Message">Win Icons requires 64-bit Windows 11 (build 22000 or later).</String>
   <String Id="DotNetDesktopRuntimeMessage">Win Icons requires the .NET 10 Desktop Runtime for x64.</String>
 </WixLocalization>

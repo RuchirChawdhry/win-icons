@@ -1,6 +1,6 @@
 # Per-user installer packaging
 
-Added a WiX Toolset 7.0.1 MSI and Burn bundle under `packaging/`. The MSI installs per user under LocalAppData, registers Start menu and desktop shortcuts, includes the MIT license, publishes repository/support links, excludes development-only publish artifacts, and offers to launch Win Icons after interactive installation. The bundle embeds the MSI, checks for Windows 11 x64 and the .NET 10 Desktop Runtime, and supports quiet install/uninstall command lines.
+Added a WiX Toolset 7.0.1 MSI and Burn bundle under `packaging/`. The MSI installs per user under LocalAppData, registers Start menu and desktop shortcuts, includes the MIT license, publishes repository/support links, excludes development-only publish artifacts, and offers to launch Win Icons after interactive installation. The bundle embeds the MSI, checks for the .NET 10 Desktop Runtime, and supports quiet install/uninstall command lines.
 
 ## Not verified in this workspace
 

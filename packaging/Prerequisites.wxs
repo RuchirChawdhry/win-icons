@@ -12,11 +12,6 @@
         Variable="DotNetDesktopRuntime10" />
 
     <bal:Condition
-        Message="$(loc.Windows11Message)">
-      WixBundleInstalled OR (VersionNT64 AND WindowsBuildNumber &gt;= 22000)
-    </bal:Condition>
-
-    <bal:Condition
         Message="$(loc.DotNetDesktopRuntimeMessage)">
       WixBundleInstalled OR DotNetDesktopRuntime10
     </bal:Condition>
