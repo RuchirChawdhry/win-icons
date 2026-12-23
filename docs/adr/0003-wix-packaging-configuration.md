@@ -32,8 +32,8 @@ Create 'packaging/packaging.yml'. It is the only hand-edited source for values s
 WiX does not natively parse YAML. The build must therefore run a small deterministic generator before WiX compilation:
 
 ~~~
-pwsh ./packaging/Generate-Variables.ps1 \`
-  -Configuration ./packaging/packaging.yml \`
+pwsh ./packaging/Generate-Variables.ps1 `
+  -Configuration ./packaging/packaging.yml `
   -Output ./packaging/generated/Variables.wxi
 ~~~
 
